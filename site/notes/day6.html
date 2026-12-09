@@ -1,0 +1,1824 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Day 6 · JDBC and the complete web app</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trainer's manual. IDEA: one real project, built day by day.
+   COLOUR: stone ground, black ink, brick accent; each concept block has its own colour so the eye learns the layout. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5750,#a39c93);
+--line:light-dark(#cfc9c1,#38332e);--soft:light-dark(#f3f1ed,#1c1917);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1d16);
+--code:light-dark(#f6f4f1,#14120f);--codeink:light-dark(#22201c,#e6e1da);--ok:light-dark(#2d6a3e,#7fd197);--okbg:light-dark(#e6f2e8,#16261b);
+--blue:light-dark(#1f4f8f,#86b6ff);--bluebg:light-dark(#e7eef8,#17202d);--amber:light-dark(#8a5a00,#f2c46e);--amberbg:light-dark(#fbf1dc,#2b2213);
+--teal:light-dark(#0f5e6e,#6fd0c2);--tealbg:light-dark(#e3f1f2,#132628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+a{color:var(--acc);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:light-dark(#141210,#0c0b0a);color:#ece8e2}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;white-space:nowrap;color:inherit}
+.brand b{display:grid;place-items:center;width:34px;height:34px;background:var(--acc);color:#fff;border-radius:6px;font-size:15px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7;line-height:1.1}
+.search{position:relative;flex:1;max-width:520px;margin-inline:auto}
+.search input{width:100%;height:42px;border-radius:8px;border:1px solid #4a4540;background:#25221f;color:#ece8e2;padding:0 14px 0 38px;font:inherit;font-size:16px}
+.search input::placeholder{color:#a39c93}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.7}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0/.25);max-height:min(70vh,560px);overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--accbg)}
+.results b{display:block;font-size:14.5px}.results small{display:block;color:var(--mute);font-size:13px}
+.results mark{background:none;color:var(--acc);font-weight:700}
+.results p{margin:0;padding:14px;color:var(--mute)}
+.ib{display:grid;place-items:center;min-width:44px;height:44px;border-radius:8px;border:1px solid #4a4540;background:none;color:#ece8e2;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.menu{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);font-size:15px}
+.side a{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.side a i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.side a:hover{background:var(--panel)}
+.side a.cur{background:var(--ink);color:var(--bg)}.side a.cur i{color:var(--bg)}
+.side a.fin>span::after{content:" ✓";color:var(--ok);font-weight:700}
+.side .sub{display:none;margin:0 0 6px 32px;border-left:2px solid var(--line)}
+.side .sub.open{display:block}
+.side .sub a{font-size:13.5px;padding:4px 10px;color:var(--mute)}
+.side .sub a:hover{color:var(--ink)}
+.side .sub a.on{color:var(--acc);font-weight:600}
+.sg{margin:18px 10px 6px;font-size:13px;font-weight:700;color:var(--acc)}
+.prog{margin:4px 10px 10px;font-size:13.5px;color:var(--mute)}
+.prog div{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+main{padding:0 max(3vw,18px) 90px;min-height:80vh}
+.view[hidden]{display:none}
+.page{max-width:920px}
+
+/* headings */
+.hero{padding:42px 0 14px}
+.kick{margin:0 0 6px;font-weight:700;color:var(--acc);font-size:15px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:66ch;margin:0 0 18px}
+.lede b{color:var(--ink)}
+h2{font-size:clamp(25px,2.8vw,32px);line-height:1.15;margin:0 0 10px}
+h3{font-size:20px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:74ch}
+ul,ol{padding-left:24px}li{margin:5px 0}li::marker{color:var(--acc);font-weight:700}
+:not(pre)>code{font-size:.86em;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.part{margin:56px 0 0;padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part small{font-size:15px;font-weight:500;opacity:.75}
+.meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 22px;padding:0;list-style:none;font-size:15px}
+.meta li b{display:block;font-size:clamp(24px,3vw,32px);line-height:1;color:var(--acc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.done{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:700}
+.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dayhead{padding:38px 0 20px;border-bottom:2px solid var(--ink)}
+.goal{font-size:19px;max-width:66ch;margin:0 0 14px}
+.outcomes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:16px 0}
+.outcomes b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.outcomes ul{margin:4px 0}
+
+/* concept layout (approved v3 format) */
+.concept{margin:56px 0 0;padding-top:24px;border-top:3px solid var(--ink)}
+.cnum{display:inline-block;font-weight:800;font-size:14px;color:#fff;background:var(--acc);border-radius:5px;padding:2px 9px;margin-bottom:10px}
+.oneline{font-size:20px;line-height:1.45;font-weight:600;max-width:62ch;margin:4px 0 14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{margin:0}
+.steps a{display:inline-block;font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink)}
+.steps a:hover{border-color:var(--acc);color:var(--acc)}
+.blk{margin:24px 0 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:12.5px;color:#fff;letter-spacing:0}
+.t1 .tag{color:var(--ink)}.t1 .tag i{background:var(--ink);color:var(--bg)}
+.t2 .tag{color:var(--blue)}.t2 .tag i{background:var(--blue)}
+.t3 .tag{color:var(--acc)}.t3 .tag i{background:var(--acc)}
+.t4 .tag{color:var(--ok)}.t4 .tag i{background:var(--ok)}
+.t5 .tag{color:var(--amber)}.t5 .tag i{background:var(--amber)}
+.t6 .tag{color:var(--blue)}.t6 .tag i{background:var(--blue)}
+.t0 .tag{color:var(--teal)}.t0 .tag i{background:var(--teal)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:6px 20px 10px}
+.story>p,.story li{max-width:70ch}
+.ask{margin:16px 0;padding:14px 18px;border-radius:10px;background:var(--tealbg);font-size:18px;font-weight:700;line-height:1.45}
+.ask span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.flow{list-style:none;margin:16px 0;padding:0;display:grid;gap:0;max-width:640px;counter-reset:fl}
+.flow li{position:relative;margin:0;padding:8px 14px 8px 48px;background:var(--soft);border:1px solid var(--line);border-radius:10px;counter-increment:fl}
+.flow li::before{content:counter(fl);position:absolute;left:12px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px}
+.flow li+li{margin-top:26px}
+.flow li+li::after{content:"↓";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-weight:800;color:var(--teal);font-size:18px;line-height:24px}
+.mm{margin:16px 0;padding:14px 18px;border-radius:10px;border:2px dashed var(--teal);background:var(--tealbg)}
+.mm>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.mm p{margin:0;font-weight:600;font-size:16.5px}
+.without{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--amberbg);border:1px solid var(--line)}
+.without>b,.where>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.without>b{color:var(--amber)}
+.where{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.where>b{color:var(--ok)}
+.without ul,.where ul{margin:4px 0;padding-left:20px}
+.dl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.dl:hover{border-color:var(--teal);color:var(--teal)}
+.dl{text-align:left}.dl svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cdl{float:right;margin:-4px 0 6px 10px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.dlgrid .dl{justify-content:flex-start;padding:10px 12px}
+.say{margin:14px 0;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ink)}
+.say>b:first-child{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.say p{margin:6px 0}
+.syn{background:var(--bluebg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.syn pre{background:var(--panel)}
+.syn dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15.5px;margin:12px 0 0}
+.syn dt{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;color:var(--blue)}
+.syn dd{margin:0}
+.real{background:var(--okbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.real>p:first-child{margin-top:0}.real>:last-child{margin-bottom:0}
+.mist{display:grid;gap:12px}
+.mi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mi>b:first-child{display:block;margin-bottom:4px}
+.mi p{margin:6px 0}
+.mi pre{margin:8px 0;font-size:13px}
+.fix{color:var(--ok);font-weight:600}
+.iq{display:grid;gap:10px}
+.iq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.iq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;gap:10px}
+.iq summary::-webkit-details-marker{display:none}
+.iq summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-weight:800;color:var(--acc);margin-top:2px}
+.iq details[open] summary::before{content:"–"}
+.iq .ans{padding:10px 14px;border-radius:8px;background:var(--bluebg);margin:0 0 12px 32px}
+.iq .ans>p:first-child{margin-top:0}.iq .ans>:last-child{margin-bottom:0}
+.iq .ans::before{content:"Say: ";font-weight:700;color:var(--blue)}
+
+/* code */
+pre{background:var(--code);color:var(--codeink);border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;overflow-x:auto;font-size:14px;line-height:1.6;tab-size:4;margin:0}
+pre.ln{display:flex;padding-left:0}
+pre.ln .g{flex:none;position:sticky;left:0;padding:0 12px 0 14px;margin-right:14px;text-align:right;color:var(--mute);opacity:.75;border-right:1px solid var(--line);background:var(--code);user-select:none;white-space:pre}
+pre.ln code{flex:1;white-space:pre}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.file b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.cp{min-height:32px;padding:0 12px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none}
+.cp:hover{border-color:var(--ink)}
+pre.out{border-left-color:var(--ok);background:var(--okbg)}
+pre.err{border-left-color:var(--acc);background:var(--accbg)}
+pre.out .in{color:var(--blue);font-weight:700}
+.olab{display:block;font-size:12.5px;font-weight:700;color:var(--ok);margin:10px 0 4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.dg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:600px;height:auto}
+.dg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.dg .hi{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.dg .gr{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}
+.dg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.5}
+.dg .am{fill:var(--amberbg);stroke:var(--amber);stroke-width:1.5}
+.dg text{fill:var(--ink);font:600 14px "Schibsted Grotesk",sans-serif}
+.dg text.m{font:13px "JetBrains Mono",monospace}
+.dg text.s{font-weight:400;font-size:12.5px;fill:var(--mute)}
+.dg .ar{stroke:var(--acc);stroke-width:2.2;fill:none;marker-end:url(#ah)}
+.dg .ar2{stroke:var(--mute);stroke-width:1.8;fill:none;marker-end:url(#ah2);stroke-dasharray:5 4}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.shots .shot{margin:0}
+
+/* lab + project */
+.lab{display:grid;gap:14px;counter-reset:task}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;counter-increment:task}
+.task>h4{margin:0 0 6px;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.task>h4::before{content:"Task " counter(task);font-size:12.5px;font-weight:800;color:#fff;background:var(--amber);border-radius:5px;padding:2px 8px;flex:none}
+.task .uses{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+.task details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.task summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.task details.think summary{color:var(--teal)}
+h3.wsec{margin:42px 0 12px;padding:10px 16px;border-radius:10px;background:var(--soft);border-left:5px solid var(--teal);font-size:21px}
+.task .hint{font-size:15px;color:var(--mute)}
+.proj{border:2px solid var(--teal);border-radius:14px;padding:18px 20px;background:var(--tealbg);margin:14px 0}
+.proj>h3:first-child{margin-top:0;color:var(--teal)}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--teal);font-weight:700}
+.steplist{counter-reset:s;list-style:none;padding:0}
+.steplist>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steplist>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sched td:first-child{white-space:nowrap;font-weight:700}
+.daycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);position:relative}
+.dc:hover{border-color:var(--ink)}
+.dc .n{font-weight:800;font-size:13px;color:var(--acc)}
+.dc strong{font-size:18px;line-height:1.25}
+.dc span{font-size:14px;color:var(--mute)}
+.dc em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--teal);margin-top:auto}
+.dc.fin::after{content:"Done ✓";position:absolute;right:14px;top:14px;font-size:13px;font-weight:700;color:var(--ok)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:56px}
+.pn a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:700;color:var(--ink)}
+.pn a:hover{border-color:var(--acc)}
+.pn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pn .next{text-align:right}
+.note{padding:12px 16px;border:1px dashed var(--acc);border-radius:10px;background:var(--accbg);font-size:15.5px;margin:14px 0}
+.top{position:fixed;right:18px;bottom:18px;z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.top.on{opacity:.9;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);margin-top:60px;padding-top:16px;color:var(--mute);font-size:14px}
+
+.hljs-keyword,.hljs-built_in,.hljs-type{color:light-dark(#a3271a,#ff8a70);font-weight:600}
+.hljs-string,.hljs-regexp{color:light-dark(#2f6b2f,#9ad28e)}
+.hljs-comment,.hljs-quote{color:light-dark(#7d766d,#8d867c);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#8a4b00,#f2b35e)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-meta,.hljs-doctag{color:light-dark(#8b2f8b,#e39be3)}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:light-dark(#a3271a,#ff8a70)}
+.hljs-attr,.hljs-attribute,.hljs-selector-class,.hljs-selector-id,.hljs-property{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-params,.hljs-variable{color:inherit}
+
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;z-index:25;top:64px;left:0;width:min(320px,86vw);background:var(--bg);transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgb(0 0 0/.3)}
+ .side.open{transform:none}
+ .menu{display:grid}
+ .brand span{display:none}
+}
+@media (max-width:600px){
+ body{font-size:16px}.bar{gap:8px}
+ pre{font-size:13px}.oneline{font-size:18px}
+ .syn dl{grid-template-columns:1fr}.syn dd{margin-bottom:6px}
+ .pn{grid-template-columns:1fr}.pn .next{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,.side,.pn,.cp,.done,.top,.dl,.dlrow{display:none!important}.shell{display:block}pre{white-space:pre-wrap}}
+
+.sx{max-width:940px;margin:0 auto;padding:28px max(4vw,16px) 60px}.sxhead{border-bottom:3px solid var(--ink);padding-bottom:14px;margin-bottom:10px}
+.sxhead small{display:block;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:13px}.sxhead h1{margin:4px 0 0;font-size:30px;line-height:1.2}
+.cdl{display:none}@media print{body{background:#fff}.brk{break-before:page}.concept{break-inside:auto}pre{white-space:pre-wrap}details{display:block}details>*{display:block}}</style>
+</head><body><main class="sx"><header class="sxhead"><small>Java Full Stack · CareClinic · student notes</small><h1>Day 6 · JDBC and the complete web app</h1></header><section class="sxpart"><div class="page"><header class="dayhead">
+ <p class="kick">Day 6 of 8 · JSP + database connectivity</p>
+ <h1>JDBC: CareClinic remembers everything</h1>
+ <p class="goal">Today Java talks to MySQL. We write <b>DAO</b> classes with JDBC, switch <code>ClinicService</code> from memory to the database, and the login checks the <code>users</code> table. Servlets and JSPs don't change. At the end of today CareClinic is a complete, working web application.</p>
+ <div class="outcomes"><b>By the end of today, every student can</b><ul>
+  <li>Connect to MySQL from Java and run INSERT, UPDATE and SELECT with PreparedStatement.</li>
+  <li>Explain SQL injection and prevent it.</li>
+  <li>Write DAO classes that turn rows into objects, and use a transaction.</li>
+  <li>Run the full CareClinic web app on MySQL.</li>
+ </ul></div>
+ 
+ <p class="note"><b>Driver jar:</b> for the plain Java project, right-click it → Build Path → Configure Build Path → Libraries → Classpath → Add External JARs → <code>mysql-connector-j-x.x.x.jar</code>. For the web project, copy the jar into <code>WEB-INF/lib</code>. Change <code>"root", "root"</code> in the examples to your MySQL user and password. Reset the data first (Day 3 schema + seed) so your output matches.</p>
+ 
+</header>
+
+<h2 class="part">Part A · Theory + type along <small>6 concepts</small></h2>
+
+<section class="concept"><span class="cnum">Concept 6.1</span><h2>JDBC: connecting Java to MySQL</h2><p class="oneline">JDBC (Java Database Connectivity) is Java's standard way to talk to a database: open a <b>Connection</b>, send SQL with a <b>Statement</b>, read the <b>ResultSet</b>, close everything.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>Our web app still keeps patients in a HashMap, so restarting Tomcat wipes the clinic. The data is in MySQL (Day 3). How does Java talk to MySQL?</p>
+<p>Java and MySQL are separate programs; MySQL even runs as its own server on port 3306. Java needs a way to connect, send SQL, and get rows back. And it shouldn't have to learn a different API for MySQL, Oracle and PostgreSQL.</p>
+<p>Java's answer is <b>JDBC</b> (Java Database Connectivity): one standard set of interfaces in <code>java.sql</code>. Each database company ships a <b>driver</b> jar that implements them for their database.</p>
+<ol class="flow"><li>Add the driver jar (<code>mysql-connector-j</code>) to the project; for a web app, to <code>WEB-INF/lib</code></li><li>Describe where the database is with a URL: <code>jdbc:mysql://localhost:3306/careclinic</code></li><li><code>DriverManager.getConnection(url, user, password)</code> opens a <b>Connection</b>, a live line to MySQL</li><li>From the connection, create a statement, send SQL, get results</li><li>Close the connection when done; connections are limited and expensive</li></ol>
+<div class="mm"><b>Mental model</b><p>JDBC is a universal phone; the driver is the SIM card for one network. Your code dials the same way whichever database is on the other end.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's <code>DBUtil.getConnection()</code> is the one place that knows the URL and password. Spring Boot (Day 7) still uses JDBC underneath; it just reads the URL from <code>application.properties</code> and manages connections in a pool.</li><li>Common errors: "No suitable driver" (jar missing), "Access denied" (wrong password), "Communications link failure" (MySQL not running).</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Java speaks Java; MySQL speaks SQL over its own network protocol. The <b>driver</b> (mysql-connector-j jar) is the translator. JDBC is the standard set of interfaces (<code>Connection</code>, <code>PreparedStatement</code>, <code>ResultSet</code>) so your code looks the same for MySQL, Oracle or PostgreSQL; only the driver and URL change.</p>
+ <div class="dg"><svg viewBox="0 0 700 110" role="img" aria-label="Java code uses JDBC API, MySQL driver jar translates, MySQL server on port 3306">
+  
+  <rect class="bx" x="10" y="30" width="150" height="50" rx="8"></rect><text x="24" y="60">Your Java code</text>
+  <rect class="bl" x="210" y="30" width="150" height="50" rx="8"></rect><text x="224" y="52">JDBC API</text><text class="s" x="224" y="70">java.sql.*</text>
+  <rect class="hi" x="410" y="30" width="130" height="50" rx="8"></rect><text x="424" y="52">MySQL driver</text><text class="s" x="424" y="70">connector-j jar</text>
+  <rect class="gr" x="590" y="30" width="100" height="50" rx="8"></rect><text x="604" y="52">MySQL</text><text class="s" x="604" y="70">port 3306</text>
+  <path class="ar" d="M162 55H206M362 55H406M542 55H586"></path>
+ </svg></div>
+ <div class="tw"><table>
+  <tbody><tr><th>Step</th><th>Code</th></tr>
+  <tr><td>1. Driver on the classpath</td><td>jar in build path / WEB-INF/lib (web apps also call <code>Class.forName("com.mysql.cj.jdbc.Driver")</code>)</td></tr>
+  <tr><td>2. Connect</td><td><code>DriverManager.getConnection(url, user, password)</code></td></tr>
+  <tr><td>3. Prepare SQL</td><td><code>con.prepareStatement(sql)</code></td></tr>
+  <tr><td>4. Execute</td><td><code>executeQuery()</code> for SELECT, <code>executeUpdate()</code> for INSERT/UPDATE/DELETE</td></tr>
+  <tr><td>5. Read results</td><td><code>while (rs.next()) { rs.getString("name"); }</code></td></tr>
+  <tr><td>6. Close</td><td>try-with-resources does it</td></tr>
+ </tbody></table></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-type">String</span> <span class="hljs-variable">url</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;   <span class="hljs-comment">// jdbc:mysql://host:port/database</span>
+<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(url, <span class="hljs-string">"root"</span>, <span class="hljs-string">"yourPassword"</span>);
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>JdbcTest.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.sql.Connection;
+<span class="hljs-keyword">import</span> java.sql.DriverManager;
+<span class="hljs-keyword">import</span> java.sql.ResultSet;
+<span class="hljs-keyword">import</span> java.sql.Statement;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">JdbcTest</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> Exception {
+        <span class="hljs-type">String</span> <span class="hljs-variable">url</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+        <span class="hljs-type">String</span> <span class="hljs-variable">user</span> <span class="hljs-operator">=</span> <span class="hljs-string">"root"</span>;
+        <span class="hljs-type">String</span> <span class="hljs-variable">password</span> <span class="hljs-operator">=</span> <span class="hljs-string">"root"</span>;                       <span class="hljs-comment">// your MySQL password</span>
+
+        <span class="hljs-comment">// 1. open a connection (the driver jar must be on the build path)</span>
+        <span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(url, user, password);
+        System.out.println(<span class="hljs-string">"Connected to MySQL"</span>);
+
+        <span class="hljs-comment">// 2. send a query   3. read the answer</span>
+        <span class="hljs-type">Statement</span> <span class="hljs-variable">st</span> <span class="hljs-operator">=</span> con.createStatement();
+        <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> st.executeQuery(<span class="hljs-string">"SELECT COUNT(*) FROM patients"</span>);
+        rs.next();
+        System.out.println(<span class="hljs-string">"Patients in database: "</span> + rs.getInt(<span class="hljs-number">1</span>));
+
+        <span class="hljs-comment">// 4. close (newest first)</span>
+        rs.close();
+        st.close();
+        con.close();
+    }
+}</code></pre>
+ <span class="olab">Output</span><pre class="out"><code class="nohighlight">Connected to MySQL
+Patients in database: 6</code></pre>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>In CareClinic the URL, user and password are written once, in <code>DBUtil.getConnection()</code>. Every DAO calls it. On a real server the password comes from a configuration file or environment variable, never from code pushed to GitHub. Spring Boot (Day 7) reads it from <code>application.properties</code>.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Driver jar missing</b><pre class="err"><code class="nohighlight">java.sql.SQLException: No suitable driver found for jdbc:mysql://localhost:3306/careclinic</code></pre><p class="fix">Add mysql-connector-j to the build path (plain project) or WEB-INF/lib (web project).</p></div>
+ <div class="mi"><b>Wrong password / MySQL not running</b><pre class="err"><code class="nohighlight">java.sql.SQLException: Access denied for user 'root'@'localhost' (using password: YES)
+com.mysql.cj.jdbc.exceptions.CommunicationsException: Communications link failure</code></pre><p class="fix">Check the password you set when installing MySQL; start the MySQL80 service (Windows: services.msc).</p></div>
+ <div class="mi"><b>Public Key Retrieval error</b><pre class="err"><code class="nohighlight">Public Key Retrieval is not allowed</code></pre><p class="fix">Add <code>?allowPublicKeyRetrieval=true&amp;useSSL=false</code> to the URL (local lab only).</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What are the steps to connect to a database using JDBC?</summary><div class="ans"><p>Load/register the driver, get a Connection with DriverManager, create a PreparedStatement, execute it, process the ResultSet, close the resources.</p></div></details>
+ <details open=""><summary>What is a JDBC driver? Types?</summary><div class="ans"><p>A library that implements the JDBC interfaces for a specific database. Type 4 (pure Java, talks the database's network protocol directly), like MySQL Connector/J, is what everyone uses today.</p></div></details>
+ <details open=""><summary>Is Class.forName() still needed?</summary><div class="ans"><p>Since JDBC 4.0 drivers register themselves automatically when the jar is on the classpath. In web apps, drivers inside WEB-INF/lib often aren't found by DriverManager, so we still call it there.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 6.2</span><h2>PreparedStatement: INSERT, UPDATE, DELETE</h2><p class="oneline">A PreparedStatement is SQL with <code>?</code> placeholders. You fill each <code>?</code> with <code>setString/setInt…</code> and run it with <code>executeUpdate()</code>, which returns how many rows changed.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>A new patient registers from the form. How do you safely put <i>their</i> values into an INSERT statement?</p>
+<p>The SQL is fixed, but the values change with every request. Gluing strings together (<code>"... VALUES ('" + name + "')"</code>) breaks on names like <i>D'Souza</i> and opens the door to SQL injection. JDBC gives a proper way to send values separately from the SQL.</p>
+<ol class="flow"><li>Write the SQL once with <code>?</code> placeholders: <code>INSERT INTO patients (name, age, gender, phone) VALUES (?, ?, ?, ?)</code></li><li><code>con.prepareStatement(sql)</code>: MySQL receives and prepares the command</li><li>Fill each <code>?</code> by position with the right type: <code>ps.setString(1, name); ps.setInt(2, age);</code></li><li><code>ps.executeUpdate()</code> runs INSERT, UPDATE or DELETE and returns how many rows changed</li><li>Need the new auto-generated id? Prepare with <code>RETURN_GENERATED_KEYS</code> and read <code>ps.getGeneratedKeys()</code></li></ol>
+<div class="mm"><b>Mental model</b><p>A PreparedStatement is a printed form with blanks: the wording (SQL) is fixed, and you only fill in the blanks (values). Nobody can change the wording by writing in a blank.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>Every write in CareClinic: register patient, book (INSERT), call next (UPDATE status). <code>executeUpdate</code> returning 0 is how the DAO knows "no such appointment".</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Think of a <b>printed form with blanks</b>: "Register ___ age ___". The SQL is the printed form, written once; <code>setString(1, "Lavanya")</code> fills blank 1. The database prepares the form once and the values can never change its meaning, which is what blocks SQL injection (Concept 6.4).</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"INSERT INTO patients (name, age, gender, phone) VALUES (?, ?, ?, ?)"</span>;
+<span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(URL, USER, PASS);
+     <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+    ps.setString(<span class="hljs-number">1</span>, name);     <span class="hljs-comment">// ? number 1 (counting starts at 1, not 0)</span>
+    ps.setInt(<span class="hljs-number">2</span>, age);
+    <span class="hljs-type">int</span> <span class="hljs-variable">rows</span> <span class="hljs-operator">=</span> ps.executeUpdate();
+}
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>InsertPatient.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.sql.Connection;
+<span class="hljs-keyword">import</span> java.sql.DriverManager;
+<span class="hljs-keyword">import</span> java.sql.PreparedStatement;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InsertPatient</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">URL</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> Exception {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"INSERT INTO patients (name, age, gender, phone) VALUES (?, ?, ?, ?)"</span>;
+
+        <span class="hljs-comment">// try-with-resources: Java closes con and ps for us, even if an error happens</span>
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(URL, <span class="hljs-string">"root"</span>, <span class="hljs-string">"root"</span>);
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+
+            ps.setString(<span class="hljs-number">1</span>, <span class="hljs-string">"Lavanya"</span>);      <span class="hljs-comment">// first  ?  -&gt; name</span>
+            ps.setInt(<span class="hljs-number">2</span>, <span class="hljs-number">23</span>);                <span class="hljs-comment">// second ?  -&gt; age</span>
+            ps.setString(<span class="hljs-number">3</span>, <span class="hljs-string">"F"</span>);            <span class="hljs-comment">// third  ?  -&gt; gender</span>
+            ps.setString(<span class="hljs-number">4</span>, <span class="hljs-string">"9012345678"</span>);   <span class="hljs-comment">// fourth ?  -&gt; phone</span>
+
+            <span class="hljs-type">int</span> <span class="hljs-variable">rows</span> <span class="hljs-operator">=</span> ps.executeUpdate();   <span class="hljs-comment">// INSERT/UPDATE/DELETE -&gt; executeUpdate</span>
+            System.out.println(rows + <span class="hljs-string">" patient saved"</span>);
+        }
+    }
+}</code></pre>
+ <span class="olab">Output</span><pre class="out"><code class="nohighlight">1 patient saved</code></pre>
+ <p>Run it a second time: <code>SQLIntegrityConstraintViolationException: Duplicate entry '9012345678' for key 'phone'</code>, the UNIQUE rule from Day 3 protecting the data.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>Registering a patient, marking a token done or cancelled: every write in CareClinic is a PreparedStatement inside a DAO. For an INSERT, <code>Statement.RETURN_GENERATED_KEYS</code> gives back the new AUTO_INCREMENT id, so the app can immediately show "patient #7".</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Parameter index out of range</b><pre class="err"><code class="nohighlight">java.sql.SQLException: Parameter index out of range (5 &gt; number of parameters, which is 4).</code></pre><p class="fix">Count the <code>?</code>s; indexes are 1 to n.</p></div>
+ <div class="mi"><b>Quotes around ?</b><p><code>VALUES ('?', ...)</code> inserts a literal question mark.</p><p class="fix">Write <code>?</code> without quotes; the driver adds them.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>Statement vs PreparedStatement?</summary><div class="ans"><p>Statement sends a complete SQL string each time. PreparedStatement is precompiled with ? placeholders: faster when repeated, type-safe setters, and it prevents SQL injection. Always use PreparedStatement for user input.</p></div></details>
+ <details open=""><summary>executeQuery vs executeUpdate vs execute?</summary><div class="ans"><p>executeQuery for SELECT, returns a ResultSet. executeUpdate for INSERT/UPDATE/DELETE/DDL, returns the number of affected rows. execute for any SQL, returns true if the result is a ResultSet.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 6.3</span><h2>ResultSet and try-with-resources</h2><p class="oneline">A ResultSet is a cursor over the rows a SELECT returned. <code>rs.next()</code> moves to the next row (false when done); <code>rs.getString("col")</code> reads a column. try-with-resources closes everything automatically.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>You ran a SELECT. The rows are sitting in MySQL. How do they become a <code>List&lt;Doctor&gt;</code> your JSP can loop over, and how do you make sure every connection gets closed?</p>
+<p>A query can return thousands of rows, so JDBC doesn't hand them all over at once. It gives you a <b>cursor</b> that walks through them one by one. And because connections are scarce, forgetting to close one (especially when an exception happens) slowly kills the app.</p>
+<ol class="flow"><li><code>ResultSet rs = ps.executeQuery();</code>: the cursor starts <b>before</b> the first row</li><li><code>while (rs.next())</code>: move to the next row; false when there are no more</li><li>Read columns of the current row by name: <code>rs.getInt("id")</code>, <code>rs.getString("name")</code></li><li>Build an object per row and add it to a list (this is <b>mapping</b>)</li><li>Wrap Connection, PreparedStatement and ResultSet in <b>try-with-resources</b>: <code>try (Connection con = ...; PreparedStatement ps = ...)</code>. Java closes them automatically, even on errors</li></ol>
+<div class="mm"><b>Mental model</b><p>ResultSet = reading a register line by line with your finger. try-with-resources = a door that shuts itself behind you, no matter how you leave.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>Every DAO <code>findAll</code>/<code>findBy</code> method in CareClinic is this exact loop. JPA (Day 7) writes this mapping for you, which is why interviewers still ask how it works underneath.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>The ResultSet is like reading a register book with your finger: <code>next()</code> moves your finger down one line, and you read the columns on that line. Before the first <code>next()</code> your finger is above the first row.</p>
+ <p>Connections are expensive and limited (MySQL allows ~150 by default). A program that forgets to close them works for an hour and then stops with "Too many connections". <code>try (...) { }</code> closes them even when an exception happens.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> ...;
+     <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+    ps.setInt(<span class="hljs-number">1</span>, <span class="hljs-number">40</span>);
+    <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+        <span class="hljs-keyword">while</span> (rs.next()) {
+            <span class="hljs-type">String</span> <span class="hljs-variable">name</span> <span class="hljs-operator">=</span> rs.getString(<span class="hljs-string">"name"</span>);
+            <span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> rs.getInt(<span class="hljs-string">"age"</span>);
+        }
+    }
+}   <span class="hljs-comment">// rs, ps, con closed here automatically, in reverse order</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>ListPatients.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.sql.*;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ListPatients</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">URL</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT id, name, age, phone FROM patients WHERE age &gt;= ? ORDER BY age DESC"</span>;
+
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(URL, <span class="hljs-string">"root"</span>, <span class="hljs-string">"root"</span>);
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setInt(<span class="hljs-number">1</span>, <span class="hljs-number">40</span>);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {        <span class="hljs-comment">// SELECT -&gt; executeQuery</span>
+                <span class="hljs-keyword">while</span> (rs.next()) {                          <span class="hljs-comment">// move to the next row; false when no more</span>
+                    <span class="hljs-type">int</span> <span class="hljs-variable">id</span> <span class="hljs-operator">=</span> rs.getInt(<span class="hljs-string">"id"</span>);
+                    <span class="hljs-type">String</span> <span class="hljs-variable">name</span> <span class="hljs-operator">=</span> rs.getString(<span class="hljs-string">"name"</span>);
+                    <span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> rs.getInt(<span class="hljs-string">"age"</span>);
+                    System.out.println(id + <span class="hljs-string">"  "</span> + name + <span class="hljs-string">"  "</span> + age);
+                }
+            }
+        }
+    }
+}</code></pre>
+ <span class="olab">Output</span><pre class="out"><code class="nohighlight">2  Sita Devi  67
+6  Prasad  52
+4  Meena  45</code></pre>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>Each DAO has a small <code>map(ResultSet rs)</code> method that turns the current row into a <code>Patient</code> or <code>Doctor</code> object. <code>AppointmentDao</code> reads a JOIN and builds the Appointment together with its Patient and Doctor in one query.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Reading before next()</b><pre class="err"><code class="nohighlight">java.sql.SQLException: Before start of result set</code></pre><p class="fix">Call <code>rs.next()</code> first (even for a single row: <code>if (rs.next())</code>).</p></div>
+ <div class="mi"><b>Wrong column name</b><pre class="err"><code class="nohighlight">java.sql.SQLException: Column 'patient_name' not found.</code></pre><p class="fix">Use the column name or alias from the SELECT.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What is a ResultSet? How do you iterate it?</summary><div class="ans"><p>An object holding the rows of a query with a cursor. Use <code>while (rs.next())</code> and read columns with getXxx(name or index).</p></div></details>
+ <details open=""><summary>Why close connections? How?</summary><div class="ans"><p>Connections hold database and network resources; leaking them exhausts the server. Use try-with-resources, or close in finally. Real apps also use a connection pool (HikariCP in Spring Boot) that reuses connections.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 6.4</span><h2>SQL injection</h2><p class="oneline">SQL injection is an attack where user input changes the meaning of your SQL. It happens when input is joined into the SQL string; PreparedStatement prevents it.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The login checks <code>"SELECT * FROM users WHERE username='" + u + "' AND password='" + p + "'"</code>. What if someone types <code>' OR '1'='1</code> as the password?</p>
+<p>When user input is glued into SQL, the user isn't just giving a value; they're <b>writing part of your query</b>. The database can't tell your SQL from theirs.</p>
+<ol class="flow"><li>Attacker types password: <code>' OR '1'='1</code></li><li>Your string becomes: <code>... WHERE username='reception' AND password='' OR '1'='1'</code></li><li><code>'1'='1'</code> is always true, so the WHERE matches every row</li><li>Login succeeds without a password. With a different input, the attacker could read other tables, or delete them</li><li>Fix: PreparedStatement. With <code>?</code>, the input is sent as <b>data only</b>; <code>' OR '1'='1</code> is just a strange password that matches nobody</li></ol>
+<div class="mm"><b>Mental model</b><p>Concatenation lets the user hold the pen while you write the SQL. PreparedStatement takes the pen back: they can only fill in the blanks.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>The Day 6 <code>InjectionDemo</code> shows the attack working, then failing. Rule for life: never build SQL with <code>+</code> from user input. This is one of the most asked security questions in interviews.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>If the login code builds <code>"... WHERE password = '" + password + "'"</code> and someone types <code>' OR '1'='1</code> as the password, the SQL becomes <code>password = '' OR '1'='1'</code>, which is always true. They're in without knowing the password. With a PreparedStatement, the whole input is treated as <b>one value</b>, never as SQL.</p>
+</div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>InjectionDemo.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.sql.*;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InjectionDemo</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">URL</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">username</span> <span class="hljs-operator">=</span> <span class="hljs-string">"reception"</span>;
+        <span class="hljs-type">String</span> <span class="hljs-variable">password</span> <span class="hljs-operator">=</span> <span class="hljs-string">"' OR '1'='1"</span>;            <span class="hljs-comment">// what an attacker types in the password box</span>
+
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DriverManager.getConnection(URL, <span class="hljs-string">"root"</span>, <span class="hljs-string">"root"</span>)) {
+
+            <span class="hljs-comment">// WRONG: joining user input into SQL</span>
+            <span class="hljs-type">String</span> <span class="hljs-variable">bad</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT full_name FROM users WHERE username = '"</span> + username
+                       + <span class="hljs-string">"' AND password = '"</span> + password + <span class="hljs-string">"'"</span>;
+            System.out.println(<span class="hljs-string">"SQL sent: "</span> + bad);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">Statement</span> <span class="hljs-variable">st</span> <span class="hljs-operator">=</span> con.createStatement(); <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> st.executeQuery(bad)) {
+                System.out.println(<span class="hljs-string">"Statement login: "</span> + (rs.next() ? <span class="hljs-string">"SUCCESS for "</span> + rs.getString(<span class="hljs-number">1</span>) : <span class="hljs-string">"failed"</span>));
+            }
+
+            <span class="hljs-comment">// RIGHT: PreparedStatement treats the input only as a value</span>
+            <span class="hljs-type">String</span> <span class="hljs-variable">good</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT full_name FROM users WHERE username = ? AND password = ?"</span>;
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(good)) {
+                ps.setString(<span class="hljs-number">1</span>, username);
+                ps.setString(<span class="hljs-number">2</span>, password);
+                <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                    System.out.println(<span class="hljs-string">"PreparedStatement login: "</span> + (rs.next() ? <span class="hljs-string">"SUCCESS"</span> : <span class="hljs-string">"failed"</span>));
+                }
+            }
+        }
+    }
+}</code></pre>
+ <span class="olab">Output</span><pre class="out"><code class="nohighlight">SQL sent: SELECT full_name FROM users WHERE username = 'reception' AND password = '' OR '1'='1'
+Statement login: SUCCESS for Anitha (Reception)
+PreparedStatement login: failed</code></pre>
+ 
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>Every query in CareClinic uses <code>?</code> placeholders, including the search box (<code>LIKE ?</code> with <code>"%" + text + "%"</code> passed as a value). Hospital data is sensitive; a single injectable query can leak every patient's phone number.</p>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What is SQL injection and how do you prevent it?</summary><div class="ans"><p>Malicious input that alters a SQL query, e.g. <code>' OR '1'='1</code> in a login. Prevent it with PreparedStatement parameters (or JPA/Hibernate parameters), never string concatenation, plus input validation and least-privilege DB users.</p></div></details>
+ <details open=""><summary>Should passwords be stored as plain text?</summary><div class="ans"><p>No. Store a salted hash (BCrypt). Our training project keeps plain text only to stay simple, and a real CareClinic would use Spring Security's BCryptPasswordEncoder. Saying this in an interview shows maturity.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 6.5</span><h2>DAO pattern</h2><p class="oneline">A DAO (Data Access Object) is a class that contains all the SQL for one table and exposes simple Java methods like <code>findByPhone()</code> and <code>insert()</code>. The rest of the app never writes SQL.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>JDBC code is now spread across servlets: connection, SQL, mapping, closing. How do we keep database code from leaking everywhere?</p>
+<p>When servlets contain SQL, changing a column name means hunting through every servlet; testing a business rule needs a real database; switching MySQL for something else touches the whole app. Database access should live behind one door per table.</p>
+<ol class="flow"><li>Create one class per table: <code>PatientDao</code>, <code>DoctorDao</code>, <code>AppointmentDao</code></li><li>Each exposes plain Java methods: <code>insert(Patient)</code>, <code>findByPhone(String)</code>, <code>findAll()</code></li><li>All SQL and JDBC stay <b>inside</b> the DAO</li><li>The service calls DAOs and applies rules; servlets call the service. Nobody else writes SQL</li><li>Swap or fix the database code: only the DAO changes</li></ol>
+<div class="mm"><b>Mental model</b><p>A DAO is the records-room clerk. Everyone asks him for files by name; only he knows which shelf and which drawer.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's layers: Servlet → ClinicService → DAO → MySQL. Because Day 6's ClinicService keeps the same public methods as Day 2's, the servlets and JSPs didn't change. On Day 7, Spring Data repositories <i>are</i> DAOs that Spring writes for you.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>The pharmacist at the counter: you say "Paracetamol, 10 tablets"; she knows which shelf, which box. You don't walk into the store room. The DAO is that counter for the database: the service says <code>patientDao.findByPhone(phone)</code> and gets a Patient object back.</p>
+ <div class="dg"><svg viewBox="0 0 700 120" role="img" aria-label="Servlet calls ClinicService, which calls PatientDao, DoctorDao, AppointmentDao, which use DBUtil to reach MySQL">
+  <rect class="hi" x="10" y="40" width="110" height="44" rx="6"></rect><text x="24" y="67">Servlets</text>
+  <rect class="gr" x="160" y="40" width="130" height="44" rx="6"></rect><text x="172" y="67">ClinicService</text>
+  <rect class="bl" x="330" y="8" width="160" height="30" rx="6"></rect><text class="m" x="342" y="28">PatientDao</text>
+  <rect class="bl" x="330" y="46" width="160" height="30" rx="6"></rect><text class="m" x="342" y="66">DoctorDao</text>
+  <rect class="bl" x="330" y="84" width="160" height="30" rx="6"></rect><text class="m" x="342" y="104">AppointmentDao</text>
+  <rect class="bx" x="530" y="40" width="70" height="44" rx="6"></rect><text x="540" y="67">DBUtil</text>
+  <rect class="am" x="620" y="40" width="70" height="44" rx="6"></rect><text x="630" y="67">MySQL</text>
+  <path class="ar" d="M122 62H156M292 62H326M292 62L326 24M292 62L326 98M492 62H526M602 62H616"></path>
+ </svg></div>
+ <p>Layers: <b>servlet</b> (HTTP) → <b>service</b> (rules) → <b>DAO</b> (SQL) → database. Each layer only talks to the one below it.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PatientDao</span> {
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">findByPhone</span><span class="hljs-params">(String phone)</span> <span class="hljs-keyword">throws</span> SQLException { ... }
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">insert</span><span class="hljs-params">(Patient p)</span> <span class="hljs-keyword">throws</span> SQLException { ... }
+    <span class="hljs-keyword">static</span> Patient <span class="hljs-title function_">map</span><span class="hljs-params">(ResultSet rs)</span> <span class="hljs-keyword">throws</span> SQLException { ... }   <span class="hljs-comment">// row -&gt; object</span>
+}
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>dao/DBUtil.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.dao;
+
+<span class="hljs-keyword">import</span> java.sql.Connection;
+<span class="hljs-keyword">import</span> java.sql.DriverManager;
+<span class="hljs-keyword">import</span> java.sql.SQLException;
+
+<span class="hljs-comment">/** One place that knows how to reach MySQL. Change the password here only. */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">DBUtil</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">URL</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">USER</span> <span class="hljs-operator">=</span> <span class="hljs-string">"root"</span>;
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">PASSWORD</span> <span class="hljs-operator">=</span> <span class="hljs-string">"root"</span>;      <span class="hljs-comment">// your MySQL password</span>
+
+    <span class="hljs-keyword">static</span> {
+        <span class="hljs-keyword">try</span> {
+            Class.forName(<span class="hljs-string">"com.mysql.cj.jdbc.Driver"</span>);   <span class="hljs-comment">// load the driver from WEB-INF/lib</span>
+        } <span class="hljs-keyword">catch</span> (ClassNotFoundException e) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">RuntimeException</span>(<span class="hljs-string">"MySQL driver jar is missing in WEB-INF/lib"</span>, e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> Connection <span class="hljs-title function_">getConnection</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-keyword">return</span> DriverManager.getConnection(URL, USER, PASSWORD);
+    }
+}</code></pre>
+ <div class="file"><span>File: <b>dao/PatientDao.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.dao;
+
+<span class="hljs-keyword">import</span> com.careclinic.model.Patient;
+
+<span class="hljs-keyword">import</span> java.sql.*;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PatientDao</span> {
+
+    <span class="hljs-comment">/** Saves a new patient and returns it with the id MySQL generated. */</span>
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">insert</span><span class="hljs-params">(Patient p)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"INSERT INTO patients (name, age, gender, phone) VALUES (?, ?, ?, ?)"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(<span class="hljs-number">1</span>, p.getName());
+            ps.setInt(<span class="hljs-number">2</span>, p.getAge());
+            ps.setString(<span class="hljs-number">3</span>, String.valueOf(p.getGender()));
+            ps.setString(<span class="hljs-number">4</span>, p.getPhone());
+            ps.executeUpdate();
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">keys</span> <span class="hljs-operator">=</span> ps.getGeneratedKeys()) {
+                keys.next();
+                <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Patient</span>(keys.getInt(<span class="hljs-number">1</span>), p.getName(), p.getAge(), p.getGender(), p.getPhone());
+            }
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">findByPhone</span><span class="hljs-params">(String phone)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT * FROM patients WHERE phone = ?"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setString(<span class="hljs-number">1</span>, phone);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                <span class="hljs-keyword">return</span> rs.next() ? map(rs) : <span class="hljs-literal">null</span>;
+            }
+        }
+    }
+
+    <span class="hljs-comment">/** Search box: part of a name or a phone number. */</span>
+    <span class="hljs-keyword">public</span> List&lt;Patient&gt; <span class="hljs-title function_">search</span><span class="hljs-params">(String text)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT * FROM patients WHERE name LIKE ? OR phone LIKE ? ORDER BY name"</span>;
+        List&lt;Patient&gt; list = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setString(<span class="hljs-number">1</span>, <span class="hljs-string">"%"</span> + text + <span class="hljs-string">"%"</span>);
+            ps.setString(<span class="hljs-number">2</span>, text + <span class="hljs-string">"%"</span>);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                <span class="hljs-keyword">while</span> (rs.next()) {
+                    list.add(map(rs));
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> list;
+    }
+
+    <span class="hljs-keyword">static</span> Patient <span class="hljs-title function_">map</span><span class="hljs-params">(ResultSet rs)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Patient</span>(rs.getInt(<span class="hljs-string">"id"</span>), rs.getString(<span class="hljs-string">"name"</span>), rs.getInt(<span class="hljs-string">"age"</span>),
+                rs.getString(<span class="hljs-string">"gender"</span>).charAt(<span class="hljs-number">0</span>), rs.getString(<span class="hljs-string">"phone"</span>));
+    }
+}</code></pre>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>CareClinic has four DAOs (Patient, Doctor, Appointment, User). <code>ClinicService</code> keeps the same public methods as on Day 2; only their insides changed from "loop over a List" to "call the DAO". That is the payoff of layering: servlets and JSPs didn't change at all. In Spring Boot, a <code>JpaRepository</code> is a DAO that Spring writes for you.</p>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What is the DAO pattern? Why use it?</summary><div class="ans"><p>It isolates all database access for an entity in one class with simple methods. Benefits: business code has no SQL, the database can change with fewer edits, and DAOs are easy to test or replace.</p></div></details>
+ <details open=""><summary>Explain the layers of your project.</summary><div class="ans"><p>Controller (servlets) handles HTTP, service holds business rules (limits, discounts, duplicates), DAO runs SQL, model classes carry the data, JSPs display it.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 6.6</span><h2>Transactions</h2><p class="oneline">A transaction groups several SQL statements so they either <b>all</b> succeed (<code>commit</code>) or <b>none</b> do (<code>rollback</code>).</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>Two receptionists click Book for Dr. Lakshmi in the same second. Both read "last token = 7" and both insert token 8. How do you stop this?</p>
+<p>Booking is not one SQL statement; it's several: find the last token, calculate the next, insert. If two requests interleave between those steps, both get the same number. And if something fails halfway, you could be left with half a booking.</p>
+<ol class="flow"><li>Turn off auto-commit: <code>con.setAutoCommit(false)</code>. Now the statements form one <b>transaction</b></li><li>Read the last token with <code>SELECT ... FOR UPDATE</code>: MySQL <b>locks</b> those rows, so the second receptionist's request waits</li><li>Insert the new appointment with the next token</li><li>Everything worked → <code>con.commit()</code>: all changes saved together, and the lock is released</li><li>Anything failed → <code>con.rollback()</code>: as if nothing happened. The <code>UNIQUE (doctor_id, visit_date, token_no)</code> constraint is the last safety net</li></ol>
+<div class="mm"><b>Mental model</b><p>A transaction is all-or-nothing, like a bank transfer: the money leaves one account and arrives in the other, or neither happens.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li><code>AppointmentDao.book()</code> in CareClinic. Spring's <code>@Transactional</code> (Day 7) does the setAutoCommit/commit/rollback for you. Interview: the <b>ACID</b> properties: Atomicity, Consistency, Isolation, Durability.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Booking a token is two steps: find the last token number, then insert last + 1. If two receptionists click Book at the same moment, both could read "last = 3" and both try to insert token 4. In a transaction with <code>SELECT ... FOR UPDATE</code>, the second one waits until the first has committed, then reads 4 and inserts 5. And the UNIQUE (doctor, date, token) constraint is the last safety net.</p>
+ <p>The classic example is a bank transfer: debit one account, credit another. If the credit fails, the debit must be undone. All or nothing (<b>atomicity</b>).</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes">con.setAutoCommit(<span class="hljs-literal">false</span>);       <span class="hljs-comment">// start: nothing is final yet</span>
+<span class="hljs-keyword">try</span> {
+    ... statement <span class="hljs-number">1</span> ...
+    ... statement <span class="hljs-number">2</span> ...
+    con.commit();               <span class="hljs-comment">// make all of it permanent</span>
+} <span class="hljs-keyword">catch</span> (SQLException e) {
+    con.rollback();             <span class="hljs-comment">// undo all of it</span>
+    <span class="hljs-keyword">throw</span> e;
+}
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>dao/AppointmentDao.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.dao;
+
+<span class="hljs-keyword">import</span> com.careclinic.model.Appointment;
+<span class="hljs-keyword">import</span> com.careclinic.model.Doctor;
+<span class="hljs-keyword">import</span> com.careclinic.model.Patient;
+
+<span class="hljs-keyword">import</span> java.sql.*;
+<span class="hljs-keyword">import</span> java.time.LocalDate;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AppointmentDao</span> {
+
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">SELECT_JOIN</span> <span class="hljs-operator">=</span>
+            <span class="hljs-string">"SELECT a.id, a.visit_date, a.token_no, a.status, a.fee, "</span>
+          + <span class="hljs-string">"p.id AS p_id, p.name AS p_name, p.age, p.gender, p.phone AS p_phone, "</span>
+          + <span class="hljs-string">"d.id AS d_id, d.name AS d_name, d.phone AS d_phone, d.specialization, d.fee AS d_fee, d.daily_limit "</span>
+          + <span class="hljs-string">"FROM appointments a "</span>
+          + <span class="hljs-string">"JOIN patients p ON a.patient_id = p.id "</span>
+          + <span class="hljs-string">"JOIN doctors d ON a.doctor_id = d.id "</span>;
+
+    <span class="hljs-comment">/**
+     * Gives the next token number and saves the appointment in ONE transaction,
+     * so two receptionists clicking Book at the same moment never get the same token.
+     */</span>
+    <span class="hljs-keyword">public</span> Appointment <span class="hljs-title function_">book</span><span class="hljs-params">(Patient patient, Doctor doctor, <span class="hljs-type">double</span> fee)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">LocalDate</span> <span class="hljs-variable">today</span> <span class="hljs-operator">=</span> LocalDate.now();
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection()) {
+            con.setAutoCommit(<span class="hljs-literal">false</span>);
+            <span class="hljs-keyword">try</span> {
+                <span class="hljs-type">int</span> lastToken;
+                <span class="hljs-type">String</span> <span class="hljs-variable">maxSql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT COALESCE(MAX(token_no), 0) FROM appointments "</span>
+                              + <span class="hljs-string">"WHERE doctor_id = ? AND visit_date = ? FOR UPDATE"</span>;
+                <span class="hljs-keyword">try</span> (<span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(maxSql)) {
+                    ps.setInt(<span class="hljs-number">1</span>, doctor.getId());
+                    ps.setDate(<span class="hljs-number">2</span>, Date.valueOf(today));
+                    <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                        rs.next();
+                        lastToken = rs.getInt(<span class="hljs-number">1</span>);
+                    }
+                }
+                <span class="hljs-type">int</span> <span class="hljs-variable">token</span> <span class="hljs-operator">=</span> lastToken + <span class="hljs-number">1</span>;
+                <span class="hljs-type">String</span> <span class="hljs-variable">insertSql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"INSERT INTO appointments (patient_id, doctor_id, visit_date, token_no, fee) "</span>
+                                 + <span class="hljs-string">"VALUES (?, ?, ?, ?, ?)"</span>;
+                <span class="hljs-type">int</span> id;
+                <span class="hljs-keyword">try</span> (<span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setInt(<span class="hljs-number">1</span>, patient.getId());
+                    ps.setInt(<span class="hljs-number">2</span>, doctor.getId());
+                    ps.setDate(<span class="hljs-number">3</span>, Date.valueOf(today));
+                    ps.setInt(<span class="hljs-number">4</span>, token);
+                    ps.setDouble(<span class="hljs-number">5</span>, fee);
+                    ps.executeUpdate();
+                    <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">keys</span> <span class="hljs-operator">=</span> ps.getGeneratedKeys()) {
+                        keys.next();
+                        id = keys.getInt(<span class="hljs-number">1</span>);
+                    }
+                }
+                con.commit();
+                <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Appointment</span>(id, patient, doctor, today, token, fee);
+            } <span class="hljs-keyword">catch</span> (SQLException e) {
+                con.rollback();
+                <span class="hljs-keyword">throw</span> e;
+            }
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">int</span> <span class="hljs-title function_">countForDay</span><span class="hljs-params">(<span class="hljs-type">int</span> doctorId, LocalDate day)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT COUNT(*) FROM appointments WHERE doctor_id = ? AND visit_date = ? AND status &lt;&gt; 'CANCELLED'"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setInt(<span class="hljs-number">1</span>, doctorId);
+            ps.setDate(<span class="hljs-number">2</span>, Date.valueOf(day));
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                rs.next();
+                <span class="hljs-keyword">return</span> rs.getInt(<span class="hljs-number">1</span>);
+            }
+        }
+    }
+
+    <span class="hljs-comment">/** Today's appointments of one doctor with the given status, in token order. */</span>
+    <span class="hljs-keyword">public</span> List&lt;Appointment&gt; <span class="hljs-title function_">findToday</span><span class="hljs-params">(<span class="hljs-type">int</span> doctorId, String status)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> SELECT_JOIN + <span class="hljs-string">"WHERE a.doctor_id = ? AND a.visit_date = ? AND a.status = ? ORDER BY a.token_no"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setInt(<span class="hljs-number">1</span>, doctorId);
+            ps.setDate(<span class="hljs-number">2</span>, Date.valueOf(LocalDate.now()));
+            ps.setString(<span class="hljs-number">3</span>, status);
+            <span class="hljs-keyword">return</span> readList(ps);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> List&lt;Appointment&gt; <span class="hljs-title function_">findByPatient</span><span class="hljs-params">(<span class="hljs-type">int</span> patientId)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> SELECT_JOIN + <span class="hljs-string">"WHERE a.patient_id = ? ORDER BY a.visit_date DESC, a.token_no"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setInt(<span class="hljs-number">1</span>, patientId);
+            <span class="hljs-keyword">return</span> readList(ps);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-type">boolean</span> <span class="hljs-title function_">updateStatus</span><span class="hljs-params">(<span class="hljs-type">int</span> appointmentId, String status)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"UPDATE appointments SET status = ? WHERE id = ?"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setString(<span class="hljs-number">1</span>, status);
+            ps.setInt(<span class="hljs-number">2</span>, appointmentId);
+            <span class="hljs-keyword">return</span> ps.executeUpdate() == <span class="hljs-number">1</span>;
+        }
+    }
+
+    <span class="hljs-comment">/** Doctor name -&gt; {patients seen, money collected} for one day. */</span>
+    <span class="hljs-keyword">public</span> Map&lt;String, <span class="hljs-type">double</span>[]&gt; dailyReport(LocalDate day) <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT d.name, COUNT(a.id) AS seen, COALESCE(SUM(a.fee), 0) AS collected "</span>
+                   + <span class="hljs-string">"FROM doctors d LEFT JOIN appointments a "</span>
+                   + <span class="hljs-string">"ON a.doctor_id = d.id AND a.visit_date = ? AND a.status = 'DONE' "</span>
+                   + <span class="hljs-string">"GROUP BY d.id, d.name ORDER BY d.id"</span>;
+        Map&lt;String, <span class="hljs-type">double</span>[]&gt; report = <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setDate(<span class="hljs-number">1</span>, Date.valueOf(day));
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                <span class="hljs-keyword">while</span> (rs.next()) {
+                    report.put(rs.getString(<span class="hljs-string">"name"</span>), <span class="hljs-keyword">new</span> <span class="hljs-title class_">double</span>[]{rs.getInt(<span class="hljs-string">"seen"</span>), rs.getDouble(<span class="hljs-string">"collected"</span>)});
+                }
+            }
+        }
+        <span class="hljs-keyword">return</span> report;
+    }
+
+    <span class="hljs-keyword">private</span> List&lt;Appointment&gt; <span class="hljs-title function_">readList</span><span class="hljs-params">(PreparedStatement ps)</span> <span class="hljs-keyword">throws</span> SQLException {
+        List&lt;Appointment&gt; list = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+            <span class="hljs-keyword">while</span> (rs.next()) {
+                <span class="hljs-type">Patient</span> <span class="hljs-variable">p</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Patient</span>(rs.getInt(<span class="hljs-string">"p_id"</span>), rs.getString(<span class="hljs-string">"p_name"</span>), rs.getInt(<span class="hljs-string">"age"</span>),
+                        rs.getString(<span class="hljs-string">"gender"</span>).charAt(<span class="hljs-number">0</span>), rs.getString(<span class="hljs-string">"p_phone"</span>));
+                <span class="hljs-type">Doctor</span> <span class="hljs-variable">d</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Doctor</span>(rs.getInt(<span class="hljs-string">"d_id"</span>), rs.getString(<span class="hljs-string">"d_name"</span>), rs.getString(<span class="hljs-string">"d_phone"</span>),
+                        rs.getString(<span class="hljs-string">"specialization"</span>), rs.getDouble(<span class="hljs-string">"d_fee"</span>), rs.getInt(<span class="hljs-string">"daily_limit"</span>));
+                <span class="hljs-type">Appointment</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Appointment</span>(rs.getInt(<span class="hljs-string">"id"</span>), p, d, rs.getDate(<span class="hljs-string">"visit_date"</span>).toLocalDate(),
+                        rs.getInt(<span class="hljs-string">"token_no"</span>), rs.getDouble(<span class="hljs-string">"fee"</span>));
+                a.setStatus(rs.getString(<span class="hljs-string">"status"</span>));
+                list.add(a);
+            }
+        }
+        <span class="hljs-keyword">return</span> list;
+    }
+}</code></pre>
+ <p>Lines 24–67 are the booking transaction. The rest of the class shows the JOIN query that builds full Appointment objects (<code>readList</code>) and the report query from Day 3.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>Any action that writes to more than one place needs a transaction: booking + payment, cancelling + refund, transferring a patient between doctors. In Spring Boot it's one annotation: <code>@Transactional</code> on the service method (Day 7).</p>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What are ACID properties?</summary><div class="ans"><p>Atomicity (all or nothing), Consistency (rules/constraints always hold), Isolation (concurrent transactions don't see each other's half-done work), Durability (committed data survives crashes).</p></div></details>
+ <details open=""><summary>What is auto-commit?</summary><div class="ans"><p>By default JDBC commits after every statement. Set <code>setAutoCommit(false)</code> to group statements, then commit or rollback yourself.</p></div></details>
+</div></div></section>
+
+<h2 class="part">Part B · Practical lab</h2>
+<div class="lab">
+ <div class="task"><h4>Seniors, phone update, today's token count</h4><p class="uses">Uses: PreparedStatement, executeQuery, executeUpdate, ResultSet, LEFT JOIN from Java</p>
+  <p>In <code>day6jdbc</code> write three methods: <code>findSeniors()</code> returns the names of patients aged 60+; <code>updatePhone(old, new)</code> returns true if a row changed; <code>todayCounts()</code> prints every doctor with today's non-cancelled token count (including zero).</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>PatientQueries.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.sql.*;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">PatientQueries</span> {
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">final</span> <span class="hljs-type">String</span> <span class="hljs-variable">URL</span> <span class="hljs-operator">=</span> <span class="hljs-string">"jdbc:mysql://localhost:3306/careclinic"</span>;
+
+    <span class="hljs-keyword">static</span> Connection <span class="hljs-title function_">connect</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-keyword">return</span> DriverManager.getConnection(URL, <span class="hljs-string">"root"</span>, <span class="hljs-string">"root"</span>);
+    }
+
+    <span class="hljs-comment">// Task 1: seniors (60+) as a list of names</span>
+    <span class="hljs-keyword">static</span> List&lt;String&gt; <span class="hljs-title function_">findSeniors</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> SQLException {
+        List&lt;String&gt; names = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT name FROM patients WHERE age &gt;= 60 ORDER BY name"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> connect();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql);
+             <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+            <span class="hljs-keyword">while</span> (rs.next()) {
+                names.add(rs.getString(<span class="hljs-string">"name"</span>));
+            }
+        }
+        <span class="hljs-keyword">return</span> names;
+    }
+
+    <span class="hljs-comment">// Task 2: change a patient's phone; returns true if a row was updated</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-type">boolean</span> <span class="hljs-title function_">updatePhone</span><span class="hljs-params">(String oldPhone, String newPhone)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"UPDATE patients SET phone = ? WHERE phone = ?"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> connect();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setString(<span class="hljs-number">1</span>, newPhone);
+            ps.setString(<span class="hljs-number">2</span>, oldPhone);
+            <span class="hljs-keyword">return</span> ps.executeUpdate() == <span class="hljs-number">1</span>;
+        }
+    }
+
+    <span class="hljs-comment">// Task 3: how many tokens each doctor gave today (not cancelled)</span>
+    <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">todayCounts</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT d.name, COUNT(a.id) AS tokens FROM doctors d "</span>
+                   + <span class="hljs-string">"LEFT JOIN appointments a ON a.doctor_id = d.id "</span>
+                   + <span class="hljs-string">"AND a.visit_date = CURDATE() AND a.status &lt;&gt; 'CANCELLED' "</span>
+                   + <span class="hljs-string">"GROUP BY d.id, d.name ORDER BY d.id"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> connect();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql);
+             <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+            <span class="hljs-keyword">while</span> (rs.next()) {
+                System.out.println(<span class="hljs-string">"  "</span> + rs.getString(<span class="hljs-string">"name"</span>) + <span class="hljs-string">": "</span> + rs.getInt(<span class="hljs-string">"tokens"</span>));
+            }
+        }
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> SQLException {
+        System.out.println(<span class="hljs-string">"Seniors: "</span> + findSeniors());
+        System.out.println(<span class="hljs-string">"Phone updated? "</span> + updatePhone(<span class="hljs-string">"9876501234"</span>, <span class="hljs-string">"9876509999"</span>));
+        System.out.println(<span class="hljs-string">"Unknown phone updated? "</span> + updatePhone(<span class="hljs-string">"9999999999"</span>, <span class="hljs-string">"9000000000"</span>));
+        System.out.println(<span class="hljs-string">"Tokens today:"</span>);
+        todayCounts();
+    }
+}</code></pre><span class="olab">Output</span><pre class="out"><code class="nohighlight">Seniors: [Sita Devi]
+Phone updated? true
+Unknown phone updated? false
+Tokens today:
+  Dr. Lakshmi: 3
+  Dr. Rao: 0
+  Dr. Fatima: 1
+  Dr. Suresh: 0</code></pre></details>
+ </div>
+ <div class="task"><h4>Try to delete a patient with appointments</h4><p class="uses">Uses: foreign keys, SQLException</p>
+  <p>Write <code>deletePatient(int id)</code> and call it for patient 1. Read the exception message. Why is MySQL right to refuse? What should CareClinic do instead?</p>
+  <p class="hint"><b>Hint:</b> Expected: "Cannot delete or update a parent row: a foreign key constraint fails". Real systems mark records inactive instead of deleting medical history.</p>
+ </div>
+ <div class="task"><h4>Prove the injection fix</h4><p class="uses">Uses: Statement vs PreparedStatement</p>
+  <p>Run InjectionDemo with the password <code>care@123</code> and then with <code>' OR '1'='1</code>. Explain to your neighbour why the second line differs.</p>
+ </div>
+</div>
+
+<h2 class="part">Part C · Project step 6: switch CareClinic to MySQL <small>the complete web app</small></h2>
+<div class="proj">
+ <h3>Goal</h3>
+ <p>Add the <code>dao</code> package, replace the body of <code>ClinicService</code> with database calls, and make the login check the <code>users</code> table. After this step, data survives restarts and several receptionists can work at once.</p>
+ <ol class="steplist">
+  <li>Copy <code>mysql-connector-j-x.x.x.jar</code> into <code>WEB-INF/lib</code>.</li>
+  <li>Create package <code>com.careclinic.dao</code> with DBUtil (set your password), DoctorDao, PatientDao, AppointmentDao and UserDao.</li>
+  <li>Replace <code>service/ClinicService.java</code> with the Day 6 version below. <b>Same public methods</b>, so nothing else needs to change.</li>
+  <li>Replace <code>LoginServlet</code> with the version that uses UserDao.</li>
+  <li>Restart Tomcat. Book a token, restart Tomcat again: the token is still in the queue.</li>
+ </ol>
+</div>
+<div class="file"><span>File: <b>dao/DoctorDao.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.dao;
+
+<span class="hljs-keyword">import</span> com.careclinic.model.Doctor;
+
+<span class="hljs-keyword">import</span> java.sql.*;
+<span class="hljs-keyword">import</span> java.util.ArrayList;
+<span class="hljs-keyword">import</span> java.util.List;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">DoctorDao</span> {
+
+    <span class="hljs-keyword">public</span> List&lt;Doctor&gt; <span class="hljs-title function_">findAll</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT * FROM doctors ORDER BY id"</span>;
+        List&lt;Doctor&gt; list = <span class="hljs-keyword">new</span> <span class="hljs-title class_">ArrayList</span>&lt;&gt;();
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql);
+             <span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+            <span class="hljs-keyword">while</span> (rs.next()) {
+                list.add(map(rs));
+            }
+        }
+        <span class="hljs-keyword">return</span> list;
+    }
+
+    <span class="hljs-keyword">public</span> Doctor <span class="hljs-title function_">findById</span><span class="hljs-params">(<span class="hljs-type">int</span> id)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT * FROM doctors WHERE id = ?"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setInt(<span class="hljs-number">1</span>, id);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                <span class="hljs-keyword">return</span> rs.next() ? map(rs) : <span class="hljs-literal">null</span>;
+            }
+        }
+    }
+
+    <span class="hljs-keyword">static</span> Doctor <span class="hljs-title function_">map</span><span class="hljs-params">(ResultSet rs)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Doctor</span>(rs.getInt(<span class="hljs-string">"id"</span>), rs.getString(<span class="hljs-string">"name"</span>), rs.getString(<span class="hljs-string">"phone"</span>),
+                rs.getString(<span class="hljs-string">"specialization"</span>), rs.getDouble(<span class="hljs-string">"fee"</span>), rs.getInt(<span class="hljs-string">"daily_limit"</span>));
+    }
+}</code></pre>
+<div class="file"><span>File: <b>dao/UserDao.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.dao;
+
+<span class="hljs-keyword">import</span> java.sql.Connection;
+<span class="hljs-keyword">import</span> java.sql.PreparedStatement;
+<span class="hljs-keyword">import</span> java.sql.ResultSet;
+<span class="hljs-keyword">import</span> java.sql.SQLException;
+
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">UserDao</span> {
+
+    <span class="hljs-comment">/** Returns the user's full name if username + password match, otherwise null. */</span>
+    <span class="hljs-keyword">public</span> String <span class="hljs-title function_">login</span><span class="hljs-params">(String username, String password)</span> <span class="hljs-keyword">throws</span> SQLException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">sql</span> <span class="hljs-operator">=</span> <span class="hljs-string">"SELECT full_name FROM users WHERE username = ? AND password = ?"</span>;
+        <span class="hljs-keyword">try</span> (<span class="hljs-type">Connection</span> <span class="hljs-variable">con</span> <span class="hljs-operator">=</span> DBUtil.getConnection();
+             <span class="hljs-type">PreparedStatement</span> <span class="hljs-variable">ps</span> <span class="hljs-operator">=</span> con.prepareStatement(sql)) {
+            ps.setString(<span class="hljs-number">1</span>, username);
+            ps.setString(<span class="hljs-number">2</span>, password);
+            <span class="hljs-keyword">try</span> (<span class="hljs-type">ResultSet</span> <span class="hljs-variable">rs</span> <span class="hljs-operator">=</span> ps.executeQuery()) {
+                <span class="hljs-keyword">return</span> rs.next() ? rs.getString(<span class="hljs-string">"full_name"</span>) : <span class="hljs-literal">null</span>;
+            }
+        }
+    }
+}</code></pre>
+<div class="file"><span>File: <b>service/ClinicService.java (Day 6: MySQL version)</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.service;
+
+<span class="hljs-keyword">import</span> com.careclinic.dao.AppointmentDao;
+<span class="hljs-keyword">import</span> com.careclinic.dao.DoctorDao;
+<span class="hljs-keyword">import</span> com.careclinic.dao.PatientDao;
+<span class="hljs-keyword">import</span> com.careclinic.exception.ClinicException;
+<span class="hljs-keyword">import</span> com.careclinic.model.Appointment;
+<span class="hljs-keyword">import</span> com.careclinic.model.Doctor;
+<span class="hljs-keyword">import</span> com.careclinic.model.Patient;
+<span class="hljs-keyword">import</span> com.careclinic.notify.Notifier;
+
+<span class="hljs-keyword">import</span> java.sql.SQLException;
+<span class="hljs-keyword">import</span> java.time.LocalDate;
+<span class="hljs-keyword">import</span> java.util.List;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-comment">/**
+ * Day 6 version: the SAME public methods as Day 2, but data now lives in MySQL.
+ * Servlets did not change at all when we switched from memory to database.
+ */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">ClinicService</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">DoctorDao</span> <span class="hljs-variable">doctorDao</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">DoctorDao</span>();
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">PatientDao</span> <span class="hljs-variable">patientDao</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PatientDao</span>();
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">AppointmentDao</span> <span class="hljs-variable">appointmentDao</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">AppointmentDao</span>();
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Notifier notifier;
+
+    <span class="hljs-keyword">public</span> <span class="hljs-title function_">ClinicService</span><span class="hljs-params">(Notifier notifier)</span> {
+        <span class="hljs-built_in">this</span>.notifier = notifier;
+    }
+
+    <span class="hljs-keyword">public</span> List&lt;Doctor&gt; <span class="hljs-title function_">getDoctors</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> doctorDao.findAll();
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">registerPatient</span><span class="hljs-params">(String name, <span class="hljs-type">int</span> age, <span class="hljs-type">char</span> gender, String phone)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">if</span> (patientDao.findByPhone(phone) != <span class="hljs-literal">null</span>) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(<span class="hljs-string">"Phone "</span> + phone + <span class="hljs-string">" is already registered"</span>);
+            }
+            <span class="hljs-type">Patient</span> <span class="hljs-variable">p</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Patient</span>(<span class="hljs-number">0</span>, name, age, gender, phone);   <span class="hljs-comment">// validates name, age, phone</span>
+            <span class="hljs-keyword">return</span> patientDao.insert(p);
+        } <span class="hljs-keyword">catch</span> (IllegalArgumentException e) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(e.getMessage());
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Patient <span class="hljs-title function_">findPatient</span><span class="hljs-params">(String phone)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> patientDao.findByPhone(phone);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> List&lt;Patient&gt; <span class="hljs-title function_">searchPatients</span><span class="hljs-params">(String text)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> patientDao.search(text);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Appointment <span class="hljs-title function_">book</span><span class="hljs-params">(String phone, <span class="hljs-type">int</span> doctorId)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-type">Patient</span> <span class="hljs-variable">patient</span> <span class="hljs-operator">=</span> patientDao.findByPhone(phone);
+            <span class="hljs-keyword">if</span> (patient == <span class="hljs-literal">null</span>) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(<span class="hljs-string">"No patient with phone "</span> + phone + <span class="hljs-string">". Register first."</span>);
+            }
+            <span class="hljs-type">Doctor</span> <span class="hljs-variable">doctor</span> <span class="hljs-operator">=</span> doctorDao.findById(doctorId);
+            <span class="hljs-keyword">if</span> (doctor == <span class="hljs-literal">null</span>) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(<span class="hljs-string">"No doctor with id "</span> + doctorId);
+            }
+            <span class="hljs-keyword">for</span> (Appointment a : appointmentDao.findToday(doctorId, Appointment.WAITING)) {
+                <span class="hljs-keyword">if</span> (a.getPatient().getId() == patient.getId()) {
+                    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(patient.getName() + <span class="hljs-string">" already has token "</span> + a.getTokenNo());
+                }
+            }
+            <span class="hljs-keyword">if</span> (appointmentDao.countForDay(doctorId, LocalDate.now()) &gt;= doctor.getDailyLimit()) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(doctor.getName() + <span class="hljs-string">" has no tokens left today"</span>);
+            }
+            <span class="hljs-type">double</span> <span class="hljs-variable">fee</span> <span class="hljs-operator">=</span> patient.isSenior() ? doctor.getFee() * <span class="hljs-number">0.8</span> : doctor.getFee();
+            <span class="hljs-type">Appointment</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> appointmentDao.book(patient, doctor, fee);
+            notifier.send(patient.getPhone(), <span class="hljs-string">"Token "</span> + a.getTokenNo() + <span class="hljs-string">" booked with "</span> + doctor.getName());
+            <span class="hljs-keyword">return</span> a;
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> List&lt;Appointment&gt; <span class="hljs-title function_">queue</span><span class="hljs-params">(<span class="hljs-type">int</span> doctorId)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> appointmentDao.findToday(doctorId, Appointment.WAITING);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Appointment <span class="hljs-title function_">callNext</span><span class="hljs-params">(<span class="hljs-type">int</span> doctorId)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        List&lt;Appointment&gt; waiting = queue(doctorId);
+        <span class="hljs-keyword">if</span> (waiting.isEmpty()) {
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">null</span>;
+        }
+        <span class="hljs-type">Appointment</span> <span class="hljs-variable">next</span> <span class="hljs-operator">=</span> waiting.get(<span class="hljs-number">0</span>);
+        <span class="hljs-keyword">try</span> {
+            appointmentDao.updateStatus(next.getId(), Appointment.DONE);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+        next.setStatus(Appointment.DONE);
+        <span class="hljs-keyword">if</span> (waiting.size() &gt; <span class="hljs-number">1</span>) {
+            <span class="hljs-type">Appointment</span> <span class="hljs-variable">after</span> <span class="hljs-operator">=</span> waiting.get(<span class="hljs-number">1</span>);
+            notifier.send(after.getPatient().getPhone(), <span class="hljs-string">"You are next for "</span> + after.getDoctor().getName());
+        }
+        <span class="hljs-keyword">return</span> next;
+    }
+
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">cancel</span><span class="hljs-params">(<span class="hljs-type">int</span> appointmentId)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">if</span> (!appointmentDao.updateStatus(appointmentId, Appointment.CANCELLED)) {
+                <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(<span class="hljs-string">"Appointment "</span> + appointmentId + <span class="hljs-string">" not found"</span>);
+            }
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> List&lt;Appointment&gt; <span class="hljs-title function_">history</span><span class="hljs-params">(<span class="hljs-type">int</span> patientId)</span> <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> appointmentDao.findByPatient(patientId);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">public</span> Map&lt;String, <span class="hljs-type">double</span>[]&gt; dailyReport() <span class="hljs-keyword">throws</span> ClinicException {
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">return</span> appointmentDao.dailyReport(LocalDate.now());
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> dbError(e);
+        }
+    }
+
+    <span class="hljs-keyword">private</span> ClinicException <span class="hljs-title function_">dbError</span><span class="hljs-params">(SQLException e)</span> {
+        e.printStackTrace();                                   <span class="hljs-comment">// full details go to the server log</span>
+        <span class="hljs-keyword">return</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicException</span>(<span class="hljs-string">"Database problem, please try again"</span>);
+    }
+}</code></pre>
+<div class="file"><span>File: <b>web/LoginServlet.java (Day 6: database login)</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.web;
+
+<span class="hljs-keyword">import</span> com.careclinic.dao.UserDao;
+<span class="hljs-keyword">import</span> jakarta.servlet.ServletException;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpSession;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.sql.SQLException;
+
+<span class="hljs-meta">@WebServlet("/login")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">LoginServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">BaseServlet</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> <span class="hljs-type">UserDao</span> <span class="hljs-variable">userDao</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">UserDao</span>();
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> ServletException, IOException {
+        view(req, resp, <span class="hljs-string">"login"</span>);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doPost</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> ServletException, IOException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">username</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"username"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">password</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"password"</span>);
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-type">String</span> <span class="hljs-variable">fullName</span> <span class="hljs-operator">=</span> userDao.login(username, password);
+            <span class="hljs-keyword">if</span> (fullName == <span class="hljs-literal">null</span>) {
+                req.setAttribute(<span class="hljs-string">"error"</span>, <span class="hljs-string">"Wrong username or password"</span>);
+                view(req, resp, <span class="hljs-string">"login"</span>);
+                <span class="hljs-keyword">return</span>;
+            }
+            <span class="hljs-type">HttpSession</span> <span class="hljs-variable">session</span> <span class="hljs-operator">=</span> req.getSession();          <span class="hljs-comment">// creates the session (JSESSIONID cookie)</span>
+            session.setAttribute(<span class="hljs-string">"user"</span>, fullName);
+            session.setMaxInactiveInterval(<span class="hljs-number">30</span> * <span class="hljs-number">60</span>);          <span class="hljs-comment">// auto logout after 30 idle minutes</span>
+            resp.sendRedirect(req.getContextPath() + <span class="hljs-string">"/dashboard"</span>);
+        } <span class="hljs-keyword">catch</span> (SQLException e) {
+            <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ServletException</span>(e);
+        }
+    }
+}</code></pre>
+<p>(DBUtil and PatientDao are in Concept 6.5, AppointmentDao in Concept 6.6.)</p>
+<h3>Full test, run on Tomcat 10.1 with the Day 3 data</h3>
+<span class="olab">Results</span><pre class="out"><code class="nohighlight">Wrong password          → "Wrong username or password"
+Login reception/care@123 → redirect to /dashboard
+Dashboard               → Dr. Lakshmi 2 waiting · Dr. Rao 0 · Dr. Fatima 1 · Dr. Suresh 0
+Register phone 12345    → "Phone must be a 10-digit mobile number"
+Register Lavanya        → redirect to /book?phone=9012345678®istered=1
+Book Lavanya, doctor 1  → Token 4, Fee Rs 500.0
+Book Lavanya again      → "Lavanya already has token 4"
+Book Sita (67), doctor 2 → Token 2, Fee Rs 480.0 (senior citizen discount)
+Queue doctor 1          → 2 Kiran (highlighted) · 3 Ravi Kumar · 4 Lavanya
+Call next               → "Now serving token 2: Kiran"
+Search "ra"             → Kiran, Prasad, Ravi Kumar
+History of Ravi         → today token 3 WAITING · yesterday token 1 DONE
+Report                  → Dr. Lakshmi 2 patients, Rs 900.0 · others 0 · Total 2, Rs 900.0
+Logout, open /report    → redirect to /login</code></pre>
+<figure class="shot"><img src="data:image/webp;base64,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" width="1100" height="640" alt="Daily report from MySQL (LEFT JOIN + GROUP BY)" loading="lazy"><figcaption>Daily report from MySQL (LEFT JOIN + GROUP BY)</figcaption></figure>
+<div class="proj">
+ <h3>Done when</h3>
+ <ul class="check">
+  <li>Data survives a Tomcat restart.</li>
+  <li>The same queue is visible from two different browsers (two receptionists).</li>
+  <li>A booking also appears in MySQL Workbench: <code>SELECT * FROM appointments WHERE visit_date = CURDATE();</code></li>
+ </ul>
+ <p><b>Interview line:</b> "When I moved from in-memory storage to MySQL, I only rewrote the service internals and added DAOs; controllers and JSPs didn't change because of the layered design. Booking runs in a transaction so two receptionists can't get the same token."</p>
+</div>
+
+
+</div></section></main></body></html>

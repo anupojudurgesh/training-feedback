@@ -1,0 +1,1316 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Day 4 · Servlets</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trainer's manual. IDEA: one real project, built day by day.
+   COLOUR: stone ground, black ink, brick accent; each concept block has its own colour so the eye learns the layout. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5750,#a39c93);
+--line:light-dark(#cfc9c1,#38332e);--soft:light-dark(#f3f1ed,#1c1917);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1d16);
+--code:light-dark(#f6f4f1,#14120f);--codeink:light-dark(#22201c,#e6e1da);--ok:light-dark(#2d6a3e,#7fd197);--okbg:light-dark(#e6f2e8,#16261b);
+--blue:light-dark(#1f4f8f,#86b6ff);--bluebg:light-dark(#e7eef8,#17202d);--amber:light-dark(#8a5a00,#f2c46e);--amberbg:light-dark(#fbf1dc,#2b2213);
+--teal:light-dark(#0f5e6e,#6fd0c2);--tealbg:light-dark(#e3f1f2,#132628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+a{color:var(--acc);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:light-dark(#141210,#0c0b0a);color:#ece8e2}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;white-space:nowrap;color:inherit}
+.brand b{display:grid;place-items:center;width:34px;height:34px;background:var(--acc);color:#fff;border-radius:6px;font-size:15px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7;line-height:1.1}
+.search{position:relative;flex:1;max-width:520px;margin-inline:auto}
+.search input{width:100%;height:42px;border-radius:8px;border:1px solid #4a4540;background:#25221f;color:#ece8e2;padding:0 14px 0 38px;font:inherit;font-size:16px}
+.search input::placeholder{color:#a39c93}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.7}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0/.25);max-height:min(70vh,560px);overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--accbg)}
+.results b{display:block;font-size:14.5px}.results small{display:block;color:var(--mute);font-size:13px}
+.results mark{background:none;color:var(--acc);font-weight:700}
+.results p{margin:0;padding:14px;color:var(--mute)}
+.ib{display:grid;place-items:center;min-width:44px;height:44px;border-radius:8px;border:1px solid #4a4540;background:none;color:#ece8e2;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.menu{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);font-size:15px}
+.side a{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.side a i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.side a:hover{background:var(--panel)}
+.side a.cur{background:var(--ink);color:var(--bg)}.side a.cur i{color:var(--bg)}
+.side a.fin>span::after{content:" ✓";color:var(--ok);font-weight:700}
+.side .sub{display:none;margin:0 0 6px 32px;border-left:2px solid var(--line)}
+.side .sub.open{display:block}
+.side .sub a{font-size:13.5px;padding:4px 10px;color:var(--mute)}
+.side .sub a:hover{color:var(--ink)}
+.side .sub a.on{color:var(--acc);font-weight:600}
+.sg{margin:18px 10px 6px;font-size:13px;font-weight:700;color:var(--acc)}
+.prog{margin:4px 10px 10px;font-size:13.5px;color:var(--mute)}
+.prog div{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+main{padding:0 max(3vw,18px) 90px;min-height:80vh}
+.view[hidden]{display:none}
+.page{max-width:920px}
+
+/* headings */
+.hero{padding:42px 0 14px}
+.kick{margin:0 0 6px;font-weight:700;color:var(--acc);font-size:15px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:66ch;margin:0 0 18px}
+.lede b{color:var(--ink)}
+h2{font-size:clamp(25px,2.8vw,32px);line-height:1.15;margin:0 0 10px}
+h3{font-size:20px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:74ch}
+ul,ol{padding-left:24px}li{margin:5px 0}li::marker{color:var(--acc);font-weight:700}
+:not(pre)>code{font-size:.86em;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.part{margin:56px 0 0;padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part small{font-size:15px;font-weight:500;opacity:.75}
+.meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 22px;padding:0;list-style:none;font-size:15px}
+.meta li b{display:block;font-size:clamp(24px,3vw,32px);line-height:1;color:var(--acc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.done{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:700}
+.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dayhead{padding:38px 0 20px;border-bottom:2px solid var(--ink)}
+.goal{font-size:19px;max-width:66ch;margin:0 0 14px}
+.outcomes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:16px 0}
+.outcomes b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.outcomes ul{margin:4px 0}
+
+/* concept layout (approved v3 format) */
+.concept{margin:56px 0 0;padding-top:24px;border-top:3px solid var(--ink)}
+.cnum{display:inline-block;font-weight:800;font-size:14px;color:#fff;background:var(--acc);border-radius:5px;padding:2px 9px;margin-bottom:10px}
+.oneline{font-size:20px;line-height:1.45;font-weight:600;max-width:62ch;margin:4px 0 14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{margin:0}
+.steps a{display:inline-block;font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink)}
+.steps a:hover{border-color:var(--acc);color:var(--acc)}
+.blk{margin:24px 0 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:12.5px;color:#fff;letter-spacing:0}
+.t1 .tag{color:var(--ink)}.t1 .tag i{background:var(--ink);color:var(--bg)}
+.t2 .tag{color:var(--blue)}.t2 .tag i{background:var(--blue)}
+.t3 .tag{color:var(--acc)}.t3 .tag i{background:var(--acc)}
+.t4 .tag{color:var(--ok)}.t4 .tag i{background:var(--ok)}
+.t5 .tag{color:var(--amber)}.t5 .tag i{background:var(--amber)}
+.t6 .tag{color:var(--blue)}.t6 .tag i{background:var(--blue)}
+.t0 .tag{color:var(--teal)}.t0 .tag i{background:var(--teal)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:6px 20px 10px}
+.story>p,.story li{max-width:70ch}
+.ask{margin:16px 0;padding:14px 18px;border-radius:10px;background:var(--tealbg);font-size:18px;font-weight:700;line-height:1.45}
+.ask span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.flow{list-style:none;margin:16px 0;padding:0;display:grid;gap:0;max-width:640px;counter-reset:fl}
+.flow li{position:relative;margin:0;padding:8px 14px 8px 48px;background:var(--soft);border:1px solid var(--line);border-radius:10px;counter-increment:fl}
+.flow li::before{content:counter(fl);position:absolute;left:12px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px}
+.flow li+li{margin-top:26px}
+.flow li+li::after{content:"↓";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-weight:800;color:var(--teal);font-size:18px;line-height:24px}
+.mm{margin:16px 0;padding:14px 18px;border-radius:10px;border:2px dashed var(--teal);background:var(--tealbg)}
+.mm>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.mm p{margin:0;font-weight:600;font-size:16.5px}
+.without{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--amberbg);border:1px solid var(--line)}
+.without>b,.where>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.without>b{color:var(--amber)}
+.where{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.where>b{color:var(--ok)}
+.without ul,.where ul{margin:4px 0;padding-left:20px}
+.dl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.dl:hover{border-color:var(--teal);color:var(--teal)}
+.dl{text-align:left}.dl svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cdl{float:right;margin:-4px 0 6px 10px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.dlgrid .dl{justify-content:flex-start;padding:10px 12px}
+.say{margin:14px 0;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ink)}
+.say>b:first-child{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.say p{margin:6px 0}
+.syn{background:var(--bluebg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.syn pre{background:var(--panel)}
+.syn dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15.5px;margin:12px 0 0}
+.syn dt{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;color:var(--blue)}
+.syn dd{margin:0}
+.real{background:var(--okbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.real>p:first-child{margin-top:0}.real>:last-child{margin-bottom:0}
+.mist{display:grid;gap:12px}
+.mi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mi>b:first-child{display:block;margin-bottom:4px}
+.mi p{margin:6px 0}
+.mi pre{margin:8px 0;font-size:13px}
+.fix{color:var(--ok);font-weight:600}
+.iq{display:grid;gap:10px}
+.iq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.iq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;gap:10px}
+.iq summary::-webkit-details-marker{display:none}
+.iq summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-weight:800;color:var(--acc);margin-top:2px}
+.iq details[open] summary::before{content:"–"}
+.iq .ans{padding:10px 14px;border-radius:8px;background:var(--bluebg);margin:0 0 12px 32px}
+.iq .ans>p:first-child{margin-top:0}.iq .ans>:last-child{margin-bottom:0}
+.iq .ans::before{content:"Say: ";font-weight:700;color:var(--blue)}
+
+/* code */
+pre{background:var(--code);color:var(--codeink);border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;overflow-x:auto;font-size:14px;line-height:1.6;tab-size:4;margin:0}
+pre.ln{display:flex;padding-left:0}
+pre.ln .g{flex:none;position:sticky;left:0;padding:0 12px 0 14px;margin-right:14px;text-align:right;color:var(--mute);opacity:.75;border-right:1px solid var(--line);background:var(--code);user-select:none;white-space:pre}
+pre.ln code{flex:1;white-space:pre}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.file b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.cp{min-height:32px;padding:0 12px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none}
+.cp:hover{border-color:var(--ink)}
+pre.out{border-left-color:var(--ok);background:var(--okbg)}
+pre.err{border-left-color:var(--acc);background:var(--accbg)}
+pre.out .in{color:var(--blue);font-weight:700}
+.olab{display:block;font-size:12.5px;font-weight:700;color:var(--ok);margin:10px 0 4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.dg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:600px;height:auto}
+.dg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.dg .hi{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.dg .gr{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}
+.dg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.5}
+.dg .am{fill:var(--amberbg);stroke:var(--amber);stroke-width:1.5}
+.dg text{fill:var(--ink);font:600 14px "Schibsted Grotesk",sans-serif}
+.dg text.m{font:13px "JetBrains Mono",monospace}
+.dg text.s{font-weight:400;font-size:12.5px;fill:var(--mute)}
+.dg .ar{stroke:var(--acc);stroke-width:2.2;fill:none;marker-end:url(#ah)}
+.dg .ar2{stroke:var(--mute);stroke-width:1.8;fill:none;marker-end:url(#ah2);stroke-dasharray:5 4}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.shots .shot{margin:0}
+
+/* lab + project */
+.lab{display:grid;gap:14px;counter-reset:task}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;counter-increment:task}
+.task>h4{margin:0 0 6px;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.task>h4::before{content:"Task " counter(task);font-size:12.5px;font-weight:800;color:#fff;background:var(--amber);border-radius:5px;padding:2px 8px;flex:none}
+.task .uses{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+.task details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.task summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.task details.think summary{color:var(--teal)}
+h3.wsec{margin:42px 0 12px;padding:10px 16px;border-radius:10px;background:var(--soft);border-left:5px solid var(--teal);font-size:21px}
+.task .hint{font-size:15px;color:var(--mute)}
+.proj{border:2px solid var(--teal);border-radius:14px;padding:18px 20px;background:var(--tealbg);margin:14px 0}
+.proj>h3:first-child{margin-top:0;color:var(--teal)}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--teal);font-weight:700}
+.steplist{counter-reset:s;list-style:none;padding:0}
+.steplist>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steplist>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sched td:first-child{white-space:nowrap;font-weight:700}
+.daycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);position:relative}
+.dc:hover{border-color:var(--ink)}
+.dc .n{font-weight:800;font-size:13px;color:var(--acc)}
+.dc strong{font-size:18px;line-height:1.25}
+.dc span{font-size:14px;color:var(--mute)}
+.dc em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--teal);margin-top:auto}
+.dc.fin::after{content:"Done ✓";position:absolute;right:14px;top:14px;font-size:13px;font-weight:700;color:var(--ok)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:56px}
+.pn a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:700;color:var(--ink)}
+.pn a:hover{border-color:var(--acc)}
+.pn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pn .next{text-align:right}
+.note{padding:12px 16px;border:1px dashed var(--acc);border-radius:10px;background:var(--accbg);font-size:15.5px;margin:14px 0}
+.top{position:fixed;right:18px;bottom:18px;z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.top.on{opacity:.9;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);margin-top:60px;padding-top:16px;color:var(--mute);font-size:14px}
+
+.hljs-keyword,.hljs-built_in,.hljs-type{color:light-dark(#a3271a,#ff8a70);font-weight:600}
+.hljs-string,.hljs-regexp{color:light-dark(#2f6b2f,#9ad28e)}
+.hljs-comment,.hljs-quote{color:light-dark(#7d766d,#8d867c);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#8a4b00,#f2b35e)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-meta,.hljs-doctag{color:light-dark(#8b2f8b,#e39be3)}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:light-dark(#a3271a,#ff8a70)}
+.hljs-attr,.hljs-attribute,.hljs-selector-class,.hljs-selector-id,.hljs-property{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-params,.hljs-variable{color:inherit}
+
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;z-index:25;top:64px;left:0;width:min(320px,86vw);background:var(--bg);transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgb(0 0 0/.3)}
+ .side.open{transform:none}
+ .menu{display:grid}
+ .brand span{display:none}
+}
+@media (max-width:600px){
+ body{font-size:16px}.bar{gap:8px}
+ pre{font-size:13px}.oneline{font-size:18px}
+ .syn dl{grid-template-columns:1fr}.syn dd{margin-bottom:6px}
+ .pn{grid-template-columns:1fr}.pn .next{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,.side,.pn,.cp,.done,.top,.dl,.dlrow{display:none!important}.shell{display:block}pre{white-space:pre-wrap}}
+
+.sx{max-width:940px;margin:0 auto;padding:28px max(4vw,16px) 60px}.sxhead{border-bottom:3px solid var(--ink);padding-bottom:14px;margin-bottom:10px}
+.sxhead small{display:block;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:13px}.sxhead h1{margin:4px 0 0;font-size:30px;line-height:1.2}
+.cdl{display:none}@media print{body{background:#fff}.brk{break-before:page}.concept{break-inside:auto}pre{white-space:pre-wrap}details{display:block}details>*{display:block}}</style>
+</head><body><main class="sx"><header class="sxhead"><small>Java Full Stack · CareClinic · student notes</small><h1>Day 4 · Servlets</h1></header><section class="sxpart"><div class="page"><header class="dayhead">
+ <p class="kick">Day 4 of 8 · Java web</p>
+ <h1>Servlets: CareClinic moves into the browser</h1>
+ <p class="goal">Today the receptionist stops using the console. The booking form from Day 3 sends its data to a <b>servlet</b> running in Tomcat, which uses the Day 2 <code>ClinicService</code> unchanged to book the token and sends back a slip. The queue becomes a web page with a "Call next patient" button.</p>
+ <div class="outcomes"><b>By the end of today, every student can</b><ul>
+  <li>Explain what happens between clicking a button and seeing the result (HTTP request/response).</li>
+  <li>Create a Dynamic Web Project, run Tomcat 10 in Eclipse and write servlets with <code>@WebServlet</code>.</li>
+  <li>Read form data, handle GET and POST, and choose between forward and redirect.</li>
+ </ul></div>
+ 
+ <p class="note">All concept examples go into one practice project called <code>day4demo</code>, so the URLs below are <code>http://localhost:8080/day4demo/...</code>.</p>
+ 
+</header>
+
+<h2 class="part">Part 0 · Why we need Tomcat: a web server in plain Java <small>~20 min · recap of Day 1, Part 0</small></h2>
+<p>A normal Java program does this:</p>
+<ol class="flow"><li>main() starts</li><li>runs the instructions</li><li>prints output</li><li>ends</li></ol>
+<p>A server must do something different:</p>
+<ol class="flow"><li>starts</li><li><b>keeps running</b> for days</li><li>waits for a request</li><li>handles it, answers</li><li>waits again… for many users at the same time</li></ol>
+<p>Java <i>can</i> listen on a port: the <code>java.net</code> package has had <code>ServerSocket</code> since Java 1.0. So let's build a "web server" with nothing but plain Java and see what happens. <b>Type and run this</b> (it uses port 9090 so it doesn't clash with Tomcat):</p>
+<div class="file"><span>File: <b>RawHttpServer.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.io.*;
+<span class="hljs-keyword">import</span> java.net.ServerSocket;
+<span class="hljs-keyword">import</span> java.net.Socket;
+
+<span class="hljs-comment">/** A "web server" with plain Java: no Tomcat, no servlets. Shows how much work Tomcat does for us. */</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RawHttpServer</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">static</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(String[] args)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-type">ServerSocket</span> <span class="hljs-variable">server</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">ServerSocket</span>(<span class="hljs-number">9090</span>);            <span class="hljs-comment">// 1. open a port</span>
+        System.out.println(<span class="hljs-string">"Listening on port 9090..."</span>);
+
+        <span class="hljs-keyword">while</span> (<span class="hljs-literal">true</span>) {                                           <span class="hljs-comment">// 2. keep running forever</span>
+            <span class="hljs-type">Socket</span> <span class="hljs-variable">client</span> <span class="hljs-operator">=</span> server.accept();                     <span class="hljs-comment">// 3. wait until a browser connects</span>
+            <span class="hljs-type">BufferedReader</span> <span class="hljs-variable">in</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">BufferedReader</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">InputStreamReader</span>(client.getInputStream()));
+
+            <span class="hljs-comment">// 4. the request arrives as plain text lines; we must read and split it ourselves</span>
+            <span class="hljs-type">String</span> <span class="hljs-variable">requestLine</span> <span class="hljs-operator">=</span> in.readLine();                  <span class="hljs-comment">// e.g. "GET /hello HTTP/1.1"</span>
+            System.out.println(<span class="hljs-string">"Raw request line: "</span> + requestLine);
+            String line;
+            <span class="hljs-keyword">while</span> ((line = in.readLine()) != <span class="hljs-literal">null</span> &amp;&amp; !line.isEmpty()) {
+                System.out.println(<span class="hljs-string">"Header         : "</span> + line);
+            }
+            <span class="hljs-type">String</span> <span class="hljs-variable">path</span> <span class="hljs-operator">=</span> requestLine.split(<span class="hljs-string">" "</span>)[<span class="hljs-number">1</span>];             <span class="hljs-comment">// 5. find the path by hand</span>
+
+            <span class="hljs-comment">// 6. "routing" by hand</span>
+            String body;
+            <span class="hljs-type">int</span> status;
+            <span class="hljs-keyword">if</span> (path.equals(<span class="hljs-string">"/hello"</span>)) {
+                status = <span class="hljs-number">200</span>;
+                body = <span class="hljs-string">"&lt;h1&gt;Hello from raw Java&lt;/h1&gt;"</span>;
+            } <span class="hljs-keyword">else</span> {
+                status = <span class="hljs-number">404</span>;
+                body = <span class="hljs-string">"&lt;h1&gt;Not found&lt;/h1&gt;"</span>;
+            }
+
+            <span class="hljs-comment">// 7. write the HTTP response text by hand, in the exact format HTTP expects</span>
+            <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">PrintWriter</span>(client.getOutputStream());
+            out.print(<span class="hljs-string">"HTTP/1.1 "</span> + status + (status == <span class="hljs-number">200</span> ? <span class="hljs-string">" OK"</span> : <span class="hljs-string">" Not Found"</span>) + <span class="hljs-string">"\r\n"</span>);
+            out.print(<span class="hljs-string">"Content-Type: text/html\r\n"</span>);
+            out.print(<span class="hljs-string">"Content-Length: "</span> + body.length() + <span class="hljs-string">"\r\n"</span>);
+            out.print(<span class="hljs-string">"\r\n"</span>);                                   <span class="hljs-comment">// blank line = headers finished</span>
+            out.print(body);
+            out.flush();
+            client.close();                                      <span class="hljs-comment">// 8. one user at a time!</span>
+        }
+    }
+}</code></pre>
+<p>Run it, then open <code>http://localhost:9090/hello</code> in Chrome. The page shows "Hello from raw Java". Now look at the Eclipse Console: this is what actually arrived on the port:</p>
+<span class="olab">Console: what the browser really sent</span><pre class="out"><code class="nohighlight">Listening on port 9090...
+Raw request line: GET /hello HTTP/1.1
+Header         : Host: localhost:9090
+Header         : User-Agent: Mozilla/5.0 ... Chrome/...
+Header         : Accept: text/html,...</code></pre>
+<p>It works! So why don't we build every website like this? Count how much <b>we</b> had to do by hand, none of which is the clinic's business logic:</p>
+<ol>
+ <li>Open the port and keep the program alive forever (lines 8, 11).</li>
+ <li>Read raw text and split the request line ourselves (lines 16–22). We only handled the path; we didn't even parse query parameters, the POST body, cookies or URL encoding (<code>%20</code>…).</li>
+ <li>Route by hand with if/else (lines 27–33). Imagine 50 URLs.</li>
+ <li>Write the response format by hand, including <code>\r\n</code> and the blank line (lines 36–42). One mistake and the browser shows nothing.</li>
+ <li>Serve <b>one user at a time</b> (line 43): while it answers Ravi, Sita waits. Real servers need threads for hundreds of users.</li>
+ <li>And still: no sessions, no security, no file serving, no error pages.</li>
+</ol>
+<div class="mm"><b>Mental model</b><p>Plain Java can receive bytes on a port, but it doesn't understand HTTP. Every web app would have to rewrite the same plumbing. Something standard had to sit between HTTP and our Java code.</p></div>
+
+
+<h2 class="part">Part A · Theory + type along <small>6 concepts</small></h2>
+
+<section class="concept"><span class="cnum">Concept 4.1</span><h2>How the web works: HTTP, request, response, Tomcat</h2><p class="oneline">The browser (client) sends an HTTP <b>request</b> to a server; the server runs code and sends back an HTTP <b>response</b>. Tomcat is the server program that runs our Java code for each request.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p><b>This is the short recap.</b> If client, server, HTTP methods, status codes or Tomcat are not 100% clear yet, go back to <span>Day 1, Part 0: How the web works</span>. Everything on Days 4 to 7 stands on it.</p>
+<p class="ask"><span>The question</span>When the receptionist clicks Book, how does the click in Chrome end up running our Java code on the clinic's server?</p>
+<ol class="flow"><li>The browser packs the form into an HTTP <b>request</b>: <code>POST /careclinic/book</code> + <code>phone=…&amp;doctorId=1</code></li><li>It travels to the server machine, port 8080, where <b>Tomcat</b> is listening</li><li>Tomcat parses the text into a Java <code>HttpServletRequest</code> object</li><li>It looks up which servlet owns <code>/book</code> and calls its <code>doPost</code></li><li>Our code books the token and writes the reply into the <code>HttpServletResponse</code></li><li>Tomcat sends it back as an HTTP <b>response</b>: <code>200 OK</code> + HTML. The browser draws the slip</li></ol>
+<div class="mm"><b>Mental model</b><p>Browser asks, Tomcat translates, servlet decides, Tomcat replies. Our code never touches the network.</p></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>When the receptionist clicks <b>Book</b>, the browser packs the form into a request ("POST /careclinic/book, phone=9848022338, doctorId=1") and sends it to the clinic's server. Tomcat receives it, finds which Java class handles <code>/book</code>, runs it, and that class writes the reply (the slip page). The browser shows it. The whole trip takes milliseconds.</p>
+ <div class="dg"><svg viewBox="0 0 700 190" role="img" aria-label="Browser sends POST /book to Tomcat, which calls BookServlet; BookServlet uses ClinicService; the response page goes back to the browser">
+  
+  <rect class="bx" x="10" y="50" width="140" height="90" rx="8"></rect><text x="28" y="78">Browser</text><text class="s" x="28" y="100">book.html form</text><text class="s" x="28" y="120">(client)</text>
+  <rect class="hi" x="230" y="20" width="270" height="150" rx="10"></rect><text x="246" y="44">Tomcat (server, port 8080)</text>
+  <rect class="bl" x="250" y="60" width="110" height="44" rx="6"></rect><text x="262" y="87">BookServlet</text>
+  <rect class="gr" x="374" y="60" width="112" height="44" rx="6"></rect><text x="384" y="87">ClinicService</text>
+  <path class="ar" d="M362 82H370"></path>
+  <text class="s" x="250" y="130">/book → BookServlet</text><text class="s" x="250" y="150">(from @WebServlet)</text>
+  <path class="ar" d="M152 75H246"></path><text class="m" x="158" y="66">POST /book</text>
+  <path class="ar2" d="M246 120H154"></path><text class="m" x="160" y="138">200 + HTML</text>
+  <rect class="am" x="540" y="60" width="150" height="44" rx="6"></rect><text x="556" y="87">MySQL (Day 6)</text><path class="ar2" d="M488 82H536"></path>
+ </svg></div>
+ <div class="tw"><table>
+  <tbody><tr><th>Term</th><th>Meaning</th></tr>
+  <tr><td>URL</td><td><code>http://localhost:8080/careclinic/book</code> = protocol, server, port, project (context path), resource</td></tr>
+  <tr><td>GET</td><td>Ask for something; data in the URL (<code>?doctorId=1</code>). Used for viewing and searching.</td></tr>
+  <tr><td>POST</td><td>Send data to create or change something; data in the body. Used for booking, login.</td></tr>
+  <tr><td>Status codes</td><td>200 OK · 302 redirect · 400 bad input · 404 not found · 405 method not allowed · 500 server error</td></tr>
+  <tr><td>Tomcat</td><td>A servlet container: listens on port 8080, manages servlet objects, threads and sessions</td></tr>
+ </tbody></table></div>
+ <div class="say"><b>Think of it like this</b><p>"A restaurant: you (browser) give an order to the waiter (HTTP request). The kitchen (Tomcat + our servlet) cooks it and the waiter brings the plate (response). The menu card is the HTML page. You never walk into the kitchen."</p></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <p>Set up once, in Eclipse IDE for Enterprise Java and Web Developers:</p>
+ <ol class="steplist">
+  <li><b>Add Tomcat:</b> Window → Preferences → Server → Runtime Environments → Add → Apache Tomcat v10.1 → choose your Tomcat folder (e.g. <code>C:\tomcat10</code>) → Finish.</li>
+  <li><b>Create the project:</b> File → New → Dynamic Web Project → name <code>day4demo</code> → Target runtime: Apache Tomcat v10.1 → Finish.</li>
+  <li><b>Folders:</b> Java classes go in <code>src/main/java</code>; HTML, CSS, JSP in <code>src/main/webapp</code>; jars in <code>src/main/webapp/WEB-INF/lib</code>.</li>
+  <li><b>Run:</b> right-click the project → Run As → Run on Server → Tomcat v10.1 → Finish. The browser opens <code>http://localhost:8080/day4demo/</code>.</li>
+ </ol>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <p>Check the setup with plain HTML first: create <code>src/main/webapp/index.html</code> with <code>&lt;h1&gt;Tomcat works&lt;/h1&gt;</code> and run on the server. If you see the heading, Tomcat is serving your project.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>In production, CareClinic's <code>.war</code> file is copied into Tomcat's <code>webapps</code> folder on the clinic's server. Every receptionist's browser, on any computer in the clinic, talks to that one Tomcat, so everyone sees the same queue.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Port 8080 already in use</b><pre class="err"><code class="nohighlight">Several ports (8005, 8080) required by Tomcat v10.1 Server at localhost are already in use.</code></pre><p class="fix">Stop the other Tomcat (or the Windows Tomcat service), or double-click the server in the Servers tab and change 8080 to 8081.</p></div>
+ <div class="mi"><b>javax instead of jakarta</b><p>Old tutorials use <code>import javax.servlet...</code>. Tomcat 10 uses <code>jakarta.servlet...</code>; with javax the class won't compile or Tomcat won't find it.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What happens when you type a URL and press Enter?</summary><div class="ans"><p>The browser finds the server's IP (DNS), opens a connection, sends an HTTP GET request; the server (Tomcat) maps the URL to a servlet, runs it and returns a response with a status code, headers and body (HTML/JSON); the browser renders it.</p></div></details>
+ <details open=""><summary>Web server vs application server?</summary><div class="ans"><p>A web server serves static files (Apache HTTPD, Nginx). A servlet container like Tomcat runs Java servlets and JSP. Full application servers (WildFly, WebLogic) add more Jakarta EE features. Tomcat is enough for servlets, JSP and Spring Boot.</p></div></details>
+ <details open=""><summary>Is HTTP stateful?</summary><div class="ans"><p>No, HTTP is stateless: each request is independent. Sessions and cookies (Day 5) are used to remember a logged-in user across requests.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 4.2</span><h2>Your first servlet</h2><p class="oneline">A servlet is a Java class that extends <code>HttpServlet</code> and handles requests for a URL. <code>@WebServlet("/hello")</code> maps the URL; <code>doGet</code> writes the response.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>Tomcat receives a request for <code>/hello</code>. How does it know which of <i>our</i> Java classes should answer it?</p>
+<p>Tomcat can't guess. We need a standard shape for "a Java class that answers web requests" and a way to tell Tomcat which URL it owns. That standard shape is the <b>servlet</b>.</p>
+<ol class="flow"><li>Write a class that <code>extends HttpServlet</code>: now Tomcat knows how to talk to it</li><li>Put <code>@WebServlet("/hello")</code> on top: "this class owns the URL <code>/hello</code>"</li><li>Override <code>doGet(request, response)</code>: the method Tomcat calls for GET requests</li><li>Inside: set the content type, get a writer, write HTML: <code>response.getWriter().println("&lt;h1&gt;Hello&lt;/h1&gt;")</code></li><li>Run on Tomcat, open <code>http://localhost:8080/day4demo/hello</code>: Tomcat finds the mapping, calls doGet, sends what you wrote</li></ol>
+<div class="mm"><b>Mental model</b><p>A servlet is a counter clerk assigned to one window (URL). Tomcat is the building manager who sends each visitor to the right window.</p></div>
+<div class="without"><b>Without it, you would have to…</b><ul><li>Everything from the RawHttpServer demo: open a port, parse text, route with if/else, format the response by hand, handle threads.</li></ul></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic has one servlet per screen: <code>LoginServlet</code>, <code>BookServlet</code>, <code>QueueServlet</code>, <code>PatientServlet</code>, <code>ReportServlet</code>. Spring Boot's <code>@GetMapping</code> (Day 7) is this same idea, with less code.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>A servlet is the Java version of a reception counter with a sign above it: "/hello". Tomcat routes every request for that URL to it. The servlet gets two objects: <b>request</b> (everything the browser sent) and <b>response</b> (where you write the answer).</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-meta">@WebServlet("/hello")</span>                          <span class="hljs-comment">// URL pattern</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">HelloServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        resp.setContentType(<span class="hljs-string">"text/html"</span>);      <span class="hljs-comment">// what kind of reply</span>
+        resp.getWriter().println(<span class="hljs-string">"&lt;h1&gt;Hi&lt;/h1&gt;"</span>);
+    }
+}
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <p>Right-click <code>src/main/java</code> → New → Servlet → package <code>demo</code>, class <code>HelloServlet</code> → Next → change the URL mapping to <code>/hello</code> → Finish. Replace the generated code with:</p>
+ <div class="file"><span>File: <b>demo/HelloServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> demo;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+<span class="hljs-keyword">import</span> java.time.LocalTime;
+
+<span class="hljs-meta">@WebServlet("/hello")</span>                       <span class="hljs-comment">// URL: http://localhost:8080/day4demo/hello</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">HelloServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        resp.setContentType(<span class="hljs-string">"text/html"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+        out.println(<span class="hljs-string">"&lt;h1&gt;Welcome to CareClinic&lt;/h1&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;p&gt;Server time: "</span> + LocalTime.now().withNano(<span class="hljs-number">0</span>) + <span class="hljs-string">"&lt;/p&gt;"</span>);
+    }
+}</code></pre>
+ <span class="olab">Browser at http://localhost:8080/day4demo/hello shows</span><pre class="out"><code class="nohighlight">Welcome to CareClinic        (as a big heading)
+Server time: 23:14:12</code></pre>
+ <p>Refresh: the time changes. The page is <b>generated on every request</b>, which plain HTML can't do.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>CareClinic's final web app has 8 servlets, one per screen or action: <code>/login</code>, <code>/logout</code>, <code>/dashboard</code>, <code>/patients</code>, <code>/book</code>, <code>/queue</code>, <code>/report</code>, plus a filter and a listener. Each one is short because the rules live in ClinicService.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>404 Not Found</b><p>The URL doesn't match: wrong project name, wrong mapping, or the server wasn't restarted after adding the servlet.</p><p class="fix">Check <code>@WebServlet("/hello")</code> and the URL <code>/day4demo/hello</code>; restart Tomcat.</p></div>
+ <div class="mi"><b>Two servlets with the same URL</b><pre class="err"><code class="nohighlight">The servlets named [demo.A] and [demo.B] are both mapped to the url-pattern [/hello] which is not permitted</code></pre><p class="fix">Every URL pattern must belong to one servlet. Tomcat refuses to start the project otherwise.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What is a servlet?</summary><div class="ans"><p>A Java class that runs inside a servlet container and handles HTTP requests, usually by extending HttpServlet and overriding doGet/doPost.</p></div></details>
+ <details open=""><summary>Ways to map a servlet to a URL?</summary><div class="ans"><p>With the <code>@WebServlet</code> annotation (Servlet 3.0+) or with <code>&lt;servlet&gt;</code> and <code>&lt;servlet-mapping&gt;</code> in web.xml. If both exist, web.xml wins.</p></div></details>
+ <details open=""><summary>GenericServlet vs HttpServlet?</summary><div class="ans"><p>GenericServlet is protocol-independent with one <code>service()</code> method. HttpServlet extends it for HTTP and splits requests into doGet, doPost, doPut, doDelete.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 4.3</span><h2>Servlet lifecycle</h2><p class="oneline">Tomcat creates <b>one</b> servlet object, calls <code>init()</code> once, calls <code>service()</code> (→ doGet/doPost) for every request, and calls <code>destroy()</code> once when stopping.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>A thousand requests come for <code>/book</code>. Does Tomcat create a thousand BookServlet objects? And when should our setup code run?</p>
+<p>Creating an object per request would be wasteful, and setup work like loading configuration or connecting to something should happen once, not a thousand times. So Tomcat manages one servlet object through a fixed <b>lifecycle</b>.</p>
+<ol class="flow"><li>First request for the URL (or at startup): Tomcat <b>loads the class and creates one object</b></li><li>Calls <code>init()</code> <b>once</b>: do one-time setup here</li><li>For <b>every</b> request: calls <code>service()</code>, which checks the method and calls <code>doGet</code> or <code>doPost</code></li><li>Many users at once? Tomcat calls the same object's doPost from <b>many threads</b> in parallel</li><li>App stops: calls <code>destroy()</code> <b>once</b>: release resources</li></ol>
+<div class="mm"><b>Mental model</b><p>One clerk, hired once (init), serving the whole queue (service, many times), retiring once (destroy). Because many threads share the clerk, never keep per-user data in servlet fields.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>The thread-safety rule is why CareClinic servlets keep only the shared <code>ClinicService</code> as a field, and everything about the current request in local variables. Interviewers ask "is a servlet thread-safe?" — the answer is "only if you don't store request data in fields".</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Tomcat does not create a new servlet for every request; that would be slow. It creates one object and uses it for everybody, on many threads at the same time. So <code>init()</code> is the place for one-time setup, and fields in a servlet are <b>shared by all users</b>. Never keep one user's data (like a patient name) in a servlet field.</p>
+ <div class="dg"><svg viewBox="0 0 700 110" role="img" aria-label="Lifecycle: load class, create object, init once, service for every request, destroy once">
+  <rect class="bx" x="10" y="30" width="120" height="50" rx="8"></rect><text x="24" y="60">load + new</text>
+  <rect class="bl" x="160" y="30" width="110" height="50" rx="8"></rect><text x="182" y="54">init()</text><text class="s" x="178" y="72">once</text>
+  <rect class="hi" x="300" y="30" width="220" height="50" rx="8"></rect><text x="316" y="54">service() → doGet/doPost</text><text class="s" x="316" y="72">every request, many threads</text>
+  <rect class="bl" x="550" y="30" width="140" height="50" rx="8"></rect><text x="574" y="54">destroy()</text><text class="s" x="574" y="72">once, at shutdown</text>
+  <path class="ar" d="M132 55H156M272 55H296M522 55H546"></path>
+ </svg></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">()</span> { ... }        <span class="hljs-comment">// one-time setup</span>
+<span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(...)</span> { ... } <span class="hljs-comment">// per request</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">destroy</span><span class="hljs-params">()</span> { ... }     <span class="hljs-comment">// cleanup</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>demo/LifecycleServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> demo;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.ServletException;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+
+<span class="hljs-meta">@WebServlet("/life")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">LifecycleServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-type">int</span> requests;                    <span class="hljs-comment">// ONE object serves everybody, so this is shared</span>
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">()</span> <span class="hljs-keyword">throws</span> ServletException {
+        System.out.println(<span class="hljs-string">"init(): servlet object created, runs only once"</span>);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        requests++;
+        System.out.println(<span class="hljs-string">"doGet(): request number "</span> + requests);
+        resp.getWriter().println(<span class="hljs-string">"You are visitor number "</span> + requests);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">destroy</span><span class="hljs-params">()</span> {
+        System.out.println(<span class="hljs-string">"destroy(): server is stopping, clean up here"</span>);
+    }
+}</code></pre>
+ <span class="olab">Browser, refreshed 3 times</span><pre class="out"><code class="nohighlight">You are visitor number 1
+You are visitor number 2
+You are visitor number 3</code></pre>
+ <span class="olab">Eclipse Console (Tomcat log)</span><pre class="out"><code class="nohighlight">init(): servlet object created, runs only once
+doGet(): request number 1
+doGet(): request number 2
+doGet(): request number 3</code></pre>
+ <p>Open the page in a <b>different browser</b>: it says visitor 4, because the same object (and its field) serves everybody. Stop the server: <code>destroy()</code> prints.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>That shared-object rule is why CareClinic servlets keep no patient data in fields: each request's data lives in local variables and request attributes. The one shared object we <i>want</i> (ClinicService) is created once at startup by a listener (Concept 4.6).</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Per-user data in servlet fields</b><p>Storing <code>private String patientName;</code> in a servlet: two receptionists booking at the same moment overwrite each other's patient. A real bug that's hard to reproduce.</p><p class="fix">Use local variables inside doGet/doPost, or the session for per-user data (Day 5).</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>Explain the servlet lifecycle.</summary><div class="ans"><p>Tomcat loads the class and creates one instance, calls init() once, then calls service() for every request (which calls doGet/doPost), and calls destroy() once before unloading.</p></div></details>
+ <details open=""><summary>Is a servlet thread-safe?</summary><div class="ans"><p>Not automatically. One instance handles many requests on different threads, so instance fields are shared. Keep request data in local variables, or synchronise access to shared data.</p></div></details>
+ <details open=""><summary>When is init() called? What is load-on-startup?</summary><div class="ans"><p>By default on the first request. With <code>loadOnStartup = 1</code> in @WebServlet (or web.xml), Tomcat creates and initialises it when the application starts.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 4.4</span><h2>Handling forms: getParameter, doGet vs doPost</h2><p class="oneline"><code>request.getParameter("name")</code> reads a form field (always as a String). A form with <code>method="post"</code> calls <code>doPost</code>; a link or <code>method="get"</code> calls <code>doGet</code>.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The receptionist filled in the booking form and pressed the button. How does the servlet get her phone number and doctor choice?</p>
+<p>The browser sent <code>phone=9988776655&amp;doctorId=1</code>, either in the URL (GET) or the body (POST). Tomcat has already parsed it; we just need to ask for each value by the input's <code>name</code>.</p>
+<ol class="flow"><li>The form decides the method: <code>method="get"</code> or <code>method="post"</code>; Tomcat calls <code>doGet</code> or <code>doPost</code> to match</li><li>Read each field: <code>String phone = request.getParameter("phone");</code></li><li>It's <b>always a String</b>, or <code>null</code> if the name doesn't match; convert yourself: <code>Integer.parseInt(request.getParameter("doctorId"))</code></li><li>Validate on the server (empty? 10 digits? number?) and show the error on the form if wrong</li><li>Call the service with clean values, then show the result</li></ol>
+<div class="mm"><b>Mental model</b><p>getParameter is Scanner for the web: it hands you what the user typed, always as text, by the field's name.</p></div>
+<p><b>GET or POST?</b> Showing or searching (the queue, a patient search) → GET: bookmarkable, safe to refresh. Booking, login, anything that changes data → POST.</p>
+<div class="where"><b>Where you will use it</b><ul><li><code>BookServlet.doPost</code> reads <code>phone</code> and <code>doctorId</code>; <code>PatientServlet</code> reads the search text with GET. Spring Boot's <code>@RequestParam</code> is getParameter with automatic conversion.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>The <code>name</code> attribute of each input in the HTML is the key Java uses. <code>&lt;input name="phone"&gt;</code> → <code>req.getParameter("phone")</code>. Everything arrives as text, so numbers need <code>Integer.parseInt</code> (Day 1, Concept 1.3), and everything must be checked, because users (and attackers) can send anything.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-type">String</span> <span class="hljs-variable">phone</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"phone"</span>);          <span class="hljs-comment">// null if the field wasn't sent</span>
+<span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> Integer.parseInt(req.getParameter(<span class="hljs-string">"age"</span>));
+resp.setStatus(<span class="hljs-number">400</span>);                               <span class="hljs-comment">// tell the browser the input was bad</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>webapp/register.html</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</span><code class="language-xml hljs" data-highlighted="yes"><span class="hljs-meta">&lt;!DOCTYPE <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">"UTF-8"</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>Register patient<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Register patient<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+  <span class="hljs-comment">&lt;!-- action = which servlet gets the data, method = POST (data goes in the body, not the URL) --&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">action</span>=<span class="hljs-string">"register"</span> <span class="hljs-attr">method</span>=<span class="hljs-string">"post"</span>&gt;</span>
+    Name:  <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"name"</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">br</span>&gt;</span>
+    Age:   <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"age"</span> <span class="hljs-attr">type</span>=<span class="hljs-string">"number"</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">br</span>&gt;</span>
+    Phone: <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"phone"</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">br</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">button</span>&gt;</span>Register<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre>
+ <div class="file"><span>File: <b>demo/RegisterServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> demo;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+
+<span class="hljs-meta">@WebServlet("/register")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RegisterServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doPost</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-comment">// every form value arrives as a String</span>
+        <span class="hljs-type">String</span> <span class="hljs-variable">name</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"name"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">ageText</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"age"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">phone</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"phone"</span>);
+
+        resp.setContentType(<span class="hljs-string">"text/html"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+
+        <span class="hljs-keyword">if</span> (name == <span class="hljs-literal">null</span> || name.isBlank() || phone == <span class="hljs-literal">null</span> || !phone.matches(<span class="hljs-string">"[6-9][0-9]{9}"</span>)) {
+            resp.setStatus(<span class="hljs-number">400</span>);                                     <span class="hljs-comment">// 400 = bad request</span>
+            out.println(<span class="hljs-string">"&lt;p&gt;Name and a valid 10-digit phone are required.&lt;/p&gt;"</span>);
+            <span class="hljs-keyword">return</span>;
+        }
+        <span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> Integer.parseInt(ageText);
+        out.println(<span class="hljs-string">"&lt;h2&gt;Registered "</span> + name + <span class="hljs-string">"&lt;/h2&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;p&gt;Age "</span> + age + (age &gt;= <span class="hljs-number">60</span> ? <span class="hljs-string">" (senior: 20% discount)"</span> : <span class="hljs-string">""</span>) + <span class="hljs-string">"&lt;/p&gt;"</span>);
+    }
+}</code></pre>
+ <span class="olab">Submit: Sita Devi, 67, 9000012345</span><pre class="out"><code class="nohighlight">Registered Sita Devi        (heading)
+Age 67 (senior: 20% discount)</code></pre>
+ <span class="olab">Submit: empty name, phone 123</span><pre class="out"><code class="nohighlight">Name and a valid 10-digit phone are required.     (HTTP status 400)</code></pre>
+ <span class="olab">Open /day4demo/register directly in the address bar</span><pre class="out"><code class="nohighlight">HTTP Status 405 – Method Not Allowed</code></pre>
+ <p>The last one is important: typing a URL sends GET, and this servlet only has <code>doPost</code>.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>CareClinic's <code>PatientServlet</code> uses <b>doGet</b> to show the search page and registration form, and <b>doPost</b> to save a new patient. <code>BookServlet</code> and <code>QueueServlet</code> follow the same pattern. GET never changes data; POST does.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>NumberFormatException for an empty field</b><p><code>Integer.parseInt("")</code> or <code>parseInt(null)</code> throws, and the user sees a 500 error page.</p><p class="fix">Catch it and send a friendly message (the project's <code>BaseServlet.intParam()</code> returns a default instead).</p></div>
+ <div class="mi"><b>Wrong parameter name</b><p><code>getParameter("Phone")</code> when the input is <code>name="phone"</code> returns null. Names are case-sensitive.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>doGet vs doPost?</summary><div class="ans"><p>doGet handles GET requests: parameters in the URL, used to fetch data, can be bookmarked and cached. doPost handles POST: data in the body, used to submit or change data, not cached, no size limit like URLs have.</p></div></details>
+ <details open=""><summary>getParameter vs getAttribute?</summary><div class="ans"><p>getParameter reads values sent by the client (form fields, URL query), always Strings. getAttribute reads objects that server code put on the request/session/context with setAttribute.</p></div></details>
+ <details open=""><summary>How do you read multiple values, like checkboxes?</summary><div class="ans"><p><code>req.getParameterValues("symptoms")</code> returns a String array.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 4.5</span><h2>forward vs sendRedirect (and Post/Redirect/Get)</h2><p class="oneline"><code>forward</code> passes the same request to another resource inside the server; the URL doesn't change. <code>sendRedirect</code> tells the browser to make a new request to another URL.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>After booking, the receptionist presses F5. The browser asks "Confirm form resubmission?", she clicks OK, and a second token is booked. How do we stop that?</p>
+<p>F5 repeats the <b>last request</b>. If the last request was the POST that booked, refreshing books again. The fix comes from understanding the two ways a servlet can hand over to another page.</p>
+<ol class="flow"><li><b>forward</b>: inside the server, the same request is passed to another resource (a JSP). The browser knows nothing; the URL still says <code>/book</code></li><li>Good for showing a page with data you just put on the request</li><li><b>sendRedirect</b>: the server answers <code>302</code> + <code>Location: queue</code>; the browser makes a <b>brand-new GET</b> to that URL</li><li>Now the last request is a harmless GET, so F5 just reloads the page</li><li>This is the <b>Post/Redirect/Get</b> (PRG) pattern: after a successful POST, always redirect</li></ol>
+<div class="mm"><b>Mental model</b><p>forward = the clerk walks your file to the next desk inside the office. redirect = the clerk tells you "go to window 5" and you walk there yourself, as a new visit.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic: "Call next patient" POSTs then redirects to the queue; login redirects to the dashboard. Showing the slip after booking forwards to <code>slip.jsp</code>. Interview: differences in URL, number of requests, and whether request attributes survive.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p><b>Forward</b> is the receptionist walking your file to the doctor's room herself: you never moved, and the file (request data) goes along. <b>Redirect</b> is the receptionist saying "go to room 204": you make a new trip, and you only carry what's written on the slip (the URL).</p>
+ <div class="tw"><table>
+  <tbody><tr><th></th><th>forward</th><th>sendRedirect</th></tr>
+  <tr><td>Who moves</td><td>The server, internally</td><td>The browser makes a new request</td></tr>
+  <tr><td>URL in address bar</td><td>Unchanged</td><td>Changes to the new URL</td></tr>
+  <tr><td>Request attributes</td><td>Kept</td><td>Lost (new request)</td></tr>
+  <tr><td>Can go to</td><td>Only inside the same app</td><td>Anywhere, even other sites</td></tr>
+  <tr><td>Use for</td><td>Showing a JSP with data (MVC)</td><td>After a POST that changed data</td></tr>
+ </tbody></table></div>
+ <p><b>Post/Redirect/Get:</b> after a POST that saves data, redirect to a GET page. If the user presses F5, the browser repeats the harmless GET, not the POST, so the patient isn't booked twice.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes">req.setAttribute(<span class="hljs-string">"appt"</span>, appointment);
+req.getRequestDispatcher(<span class="hljs-string">"/WEB-INF/views/slip.jsp"</span>).forward(req, resp);
+
+resp.sendRedirect(req.getContextPath() + <span class="hljs-string">"/queue?doctorId=1"</span>);
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>demo/RedirectDemoServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> demo;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.ServletException;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+
+<span class="hljs-meta">@WebServlet("/go")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">RedirectDemoServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> ServletException, IOException {
+        <span class="hljs-type">String</span> <span class="hljs-variable">type</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"type"</span>);
+        <span class="hljs-keyword">if</span> (<span class="hljs-string">"forward"</span>.equals(type)) {
+            req.setAttribute(<span class="hljs-string">"msg"</span>, <span class="hljs-string">"set by /go"</span>);              <span class="hljs-comment">// request data travels with a forward</span>
+            req.getRequestDispatcher(<span class="hljs-string">"/hello"</span>).forward(req, resp);   <span class="hljs-comment">// inside the server, URL stays /go</span>
+        } <span class="hljs-keyword">else</span> {
+            resp.sendRedirect(req.getContextPath() + <span class="hljs-string">"/hello"</span>); <span class="hljs-comment">// tells the browser: go to /hello</span>
+        }
+    }
+}</code></pre>
+ <span class="olab">curl -i /day4demo/go (redirect)</span><pre class="out"><code class="nohighlight">HTTP/1.1 302
+Location: /day4demo/hello</code></pre>
+ <span class="olab">curl -i /day4demo/go?type=forward</span><pre class="out"><code class="nohighlight">HTTP/1.1 200
+&lt;h1&gt;Welcome to CareClinic&lt;/h1&gt; ...</code></pre>
+ <p>In Chrome, open DevTools → Network and watch: the redirect shows two requests (302, then 200) and the address bar changes to /hello; the forward shows one request and the address bar still says /go.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>CareClinic's QueueServlet: "Call next patient" is a POST; after updating, it does <code>sendRedirect("queue?doctorId=1")</code>. Every page that only displays data uses <code>forward</code> to a JSP (Day 5).</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Writing output and then redirecting</b><pre class="err"><code class="nohighlight">java.lang.IllegalStateException: Cannot call sendRedirect() after the response has been committed</code></pre><p class="fix">Decide first, then either write output or redirect/forward. Add <code>return;</code> after a redirect.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>forward() vs sendRedirect()?</summary><div class="ans"><p>forward is server-side within the same request; URL unchanged; attributes kept; same application only. sendRedirect sends a 302 to the browser, which makes a new request; URL changes; attributes lost; can go to any URL.</p></div></details>
+ <details open=""><summary>What is the PRG pattern and why use it?</summary><div class="ans"><p>Post/Redirect/Get: after handling a POST, redirect to a GET page. It prevents duplicate submissions when the user refreshes or presses back.</p></div></details>
+ <details open=""><summary>include() vs forward()?</summary><div class="ans"><p>include adds another resource's output into the current response and comes back; forward hands the whole response over to another resource.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 4.6</span><h2>Sharing one object: ServletContext and listeners</h2><p class="oneline">The <b>ServletContext</b> is one shared area for the whole web app. A <b>ServletContextListener</b> runs code once when the app starts, perfect for creating shared objects like our ClinicService.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>BookServlet and QueueServlet must use the <b>same</b> ClinicService; otherwise a token booked in one never appears in the other's queue. Who creates it, and where do both find it?</p>
+<p>If each servlet does <code>new ClinicService()</code>, each has its own private copy of the data. We need one object, created once when the app starts, visible to every servlet.</p>
+<ol class="flow"><li>Write a class that <code>implements ServletContextListener</code> and mark it <code>@WebListener</code></li><li>Tomcat calls its <code>contextInitialized()</code> <b>once</b>, when the app starts, before any request</li><li>Create the shared object there and store it in the app-wide <b>ServletContext</b>: <code>ctx.setAttribute("clinic", service)</code></li><li>Any servlet reads it: <code>getServletContext().getAttribute("clinic")</code></li><li>Everyone now works on the same data</li></ol>
+<div class="mm"><b>Mental model</b><p>ServletContext = the notice board in the staff room: one per application, every servlet can read it. The listener pins the notices up when the office opens.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's <code>AppStartup</code> listener creates <code>ClinicService</code>; <code>BaseServlet</code> fetches it. Spring (Day 7) automates exactly this: it creates one service object (a bean) and hands it to every controller.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>All servlets must use the <b>same</b> ClinicService; otherwise BookServlet would book into one list and QueueServlet would read from another, empty one. We create it once at startup and put it on the app's <b>notice board</b> (ServletContext). Every servlet reads it from there.</p>
+ <div class="tw"><table>
+  <tbody><tr><th>Scope</th><th>Lives for</th><th>Example</th></tr>
+  <tr><td>request</td><td>One request</td><td>The appointment to show on the slip</td></tr>
+  <tr><td>session</td><td>One user's visit (Day 5)</td><td>The logged-in receptionist</td></tr>
+  <tr><td>application (ServletContext)</td><td>Whole app, all users</td><td>The ClinicService</td></tr>
+ </tbody></table></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-java hljs" data-highlighted="yes"><span class="hljs-meta">@WebListener</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AppStartup</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ServletContextListener</span> {
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">contextInitialized</span><span class="hljs-params">(ServletContextEvent e)</span> {
+        e.getServletContext().setAttribute(<span class="hljs-string">"clinic"</span>, <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicService</span>(...));
+    }
+}
+<span class="hljs-comment">// in any servlet:</span>
+<span class="hljs-type">ClinicService</span> <span class="hljs-variable">clinic</span> <span class="hljs-operator">=</span> (ClinicService) getServletContext().getAttribute(<span class="hljs-string">"clinic"</span>);
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>web/AppStartup.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.web;
+
+<span class="hljs-keyword">import</span> com.careclinic.notify.ConsoleSmsNotifier;
+<span class="hljs-keyword">import</span> com.careclinic.service.ClinicService;
+<span class="hljs-keyword">import</span> jakarta.servlet.ServletContextEvent;
+<span class="hljs-keyword">import</span> jakarta.servlet.ServletContextListener;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebListener;
+
+<span class="hljs-comment">/** Runs once when Tomcat starts the app: creates ONE ClinicService for all servlets. */</span>
+<span class="hljs-meta">@WebListener</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">AppStartup</span> <span class="hljs-keyword">implements</span> <span class="hljs-title class_">ServletContextListener</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">contextInitialized</span><span class="hljs-params">(ServletContextEvent event)</span> {
+        event.getServletContext().setAttribute(<span class="hljs-string">"clinic"</span>, <span class="hljs-keyword">new</span> <span class="hljs-title class_">ClinicService</span>(<span class="hljs-keyword">new</span> <span class="hljs-title class_">ConsoleSmsNotifier</span>()));
+        System.out.println(<span class="hljs-string">"CareClinic started"</span>);
+    }
+}</code></pre>
+ <p>When Tomcat starts the project, the Console prints <code>CareClinic started</code>, before any request arrives.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>This is the CareClinic project's startup class, used from today until the end. In Spring Boot (Day 7) you'll see the same idea done by the framework: Spring creates one object of each service and gives it to everyone who needs it (dependency injection).</p>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>ServletConfig vs ServletContext?</summary><div class="ans"><p>ServletConfig holds init parameters for one servlet. ServletContext is shared by the whole application: app-wide parameters and attributes.</p></div></details>
+ <details open=""><summary>What are listeners in servlets?</summary><div class="ans"><p>Classes notified of lifecycle events: ServletContextListener (app start/stop), HttpSessionListener (session created/destroyed), ServletRequestListener. Used for startup setup, counting active users, cleanup.</p></div></details>
+</div></div></section>
+
+<h2 class="part">Part B · Practical lab <small>add these to day4demo</small></h2>
+<div class="lab">
+ <div class="task"><h4>Fee calculator by URL</h4><p class="uses">Uses: doGet, getParameter, status codes</p>
+  <p>Servlet <code>/fee</code>: <code>?age=67</code> gives Rs 400, <code>?age=30&amp;insured=yes</code> gives 400, <code>?age=30</code> gives 500. With no age, return status 400 and a message.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>lab/FeeServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> lab;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+
+<span class="hljs-comment">// http://localhost:8080/&lt;project&gt;/fee?age=67&amp;insured=no</span>
+<span class="hljs-meta">@WebServlet("/fee")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">FeeServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        resp.setContentType(<span class="hljs-string">"text/plain"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">ageText</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"age"</span>);
+        <span class="hljs-keyword">if</span> (ageText == <span class="hljs-literal">null</span>) {
+            resp.setStatus(<span class="hljs-number">400</span>);
+            resp.getWriter().println(<span class="hljs-string">"Please pass ?age=.."</span>);
+            <span class="hljs-keyword">return</span>;
+        }
+        <span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> Integer.parseInt(ageText);
+        <span class="hljs-type">boolean</span> <span class="hljs-variable">insured</span> <span class="hljs-operator">=</span> <span class="hljs-string">"yes"</span>.equals(req.getParameter(<span class="hljs-string">"insured"</span>));
+        <span class="hljs-type">int</span> <span class="hljs-variable">fee</span> <span class="hljs-operator">=</span> (age &gt;= <span class="hljs-number">60</span> || insured) ? <span class="hljs-number">400</span> : <span class="hljs-number">500</span>;
+        resp.getWriter().println(<span class="hljs-string">"Age "</span> + age + (insured ? <span class="hljs-string">", insured"</span> : <span class="hljs-string">""</span>) + <span class="hljs-string">" -&gt; fee Rs "</span> + fee);
+    }
+}</code></pre><span class="olab">Results</span><pre class="out"><code class="nohighlight">/fee?age=67&amp;insured=no   →  Age 67 -&gt; fee Rs 400
+/fee?age=30&amp;insured=yes  →  Age 30, insured -&gt; fee Rs 400
+/fee?age=30               →  Age 30 -&gt; fee Rs 500
+/fee                      →  Please pass ?age=..      (HTTP 400)</code></pre></details>
+ </div>
+ <div class="task"><h4>Request inspector</h4><p class="uses">Uses: HttpServletRequest methods</p>
+  <p>Servlet <code>/info</code> prints the method, URI, context path, query string and the browser's User-Agent.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>lab/InfoServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> lab;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+
+<span class="hljs-meta">@WebServlet("/info")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">InfoServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        resp.setContentType(<span class="hljs-string">"text/plain"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+        out.println(<span class="hljs-string">"Method      : "</span> + req.getMethod());
+        out.println(<span class="hljs-string">"URI         : "</span> + req.getRequestURI());
+        out.println(<span class="hljs-string">"Context path: "</span> + req.getContextPath());
+        out.println(<span class="hljs-string">"Query string: "</span> + req.getQueryString());
+        out.println(<span class="hljs-string">"Browser     : "</span> + req.getHeader(<span class="hljs-string">"User-Agent"</span>));
+    }
+}</code></pre><span class="olab">/info?doctorId=1&amp;token=3</span><pre class="out"><code class="nohighlight">Method      : GET
+URI         : /lab4/info
+Context path: /lab4
+Query string: doctorId=1&amp;token=3
+Browser     : Mozilla/5.0 (Windows NT 10.0) Chrome/131.0</code></pre></details>
+ </div>
+ <div class="task"><h4>Doctor table loaded in init()</h4><p class="uses">Uses: init(), Map, HTML output</p>
+  <p>Servlet <code>/doctor-table</code> fills a LinkedHashMap of doctor → fee in <code>init()</code> and prints an HTML table in doGet.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>lab/DoctorTableServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> lab;
+
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+<span class="hljs-keyword">import</span> java.util.LinkedHashMap;
+<span class="hljs-keyword">import</span> java.util.Map;
+
+<span class="hljs-meta">@WebServlet("/doctor-table")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">DoctorTableServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+    <span class="hljs-keyword">private</span> <span class="hljs-keyword">final</span> Map&lt;String, Integer&gt; fees = <span class="hljs-keyword">new</span> <span class="hljs-title class_">LinkedHashMap</span>&lt;&gt;();
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">public</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">init</span><span class="hljs-params">()</span> {                       <span class="hljs-comment">// runs once: load the data</span>
+        fees.put(<span class="hljs-string">"Dr. Lakshmi"</span>, <span class="hljs-number">500</span>);
+        fees.put(<span class="hljs-string">"Dr. Rao"</span>, <span class="hljs-number">600</span>);
+        fees.put(<span class="hljs-string">"Dr. Fatima"</span>, <span class="hljs-number">400</span>);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        resp.setContentType(<span class="hljs-string">"text/html"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+        out.println(<span class="hljs-string">"&lt;table border='1'&gt;&lt;tr&gt;&lt;th&gt;Doctor&lt;/th&gt;&lt;th&gt;Fee&lt;/th&gt;&lt;/tr&gt;"</span>);
+        <span class="hljs-keyword">for</span> (Map.Entry&lt;String, Integer&gt; e : fees.entrySet()) {
+            out.println(<span class="hljs-string">"&lt;tr&gt;&lt;td&gt;"</span> + e.getKey() + <span class="hljs-string">"&lt;/td&gt;&lt;td&gt;Rs "</span> + e.getValue() + <span class="hljs-string">"&lt;/td&gt;&lt;/tr&gt;"</span>);
+        }
+        out.println(<span class="hljs-string">"&lt;/table&gt;"</span>);
+    }
+}</code></pre></details>
+ </div>
+</div>
+
+<h2 class="part">Part C · Project step 4: booking and queue in the browser <small>Day 2 code + servlets</small></h2>
+<div class="proj">
+ <h3>Goal</h3>
+ <p>New Dynamic Web Project <code>careclinic</code>. The receptionist opens <code>book.html</code>, fills the form, and a servlet registers the patient (if new), books a token with the Day 2 ClinicService and prints the slip. A queue page lists waiting tokens with a "Call next patient" button.</p>
+ <ol class="steplist">
+  <li>Create the Dynamic Web Project <code>careclinic</code> (Tomcat 10.1).</li>
+  <li><b>Copy</b> the Day 2 packages <code>model</code>, <code>exception</code>, <code>notify</code>, <code>service</code> into <code>src/main/java/com/careclinic/</code>. Not a single change.</li>
+  <li>Add <code>web/AppStartup.java</code> (Concept 4.6), <code>web/BookServlet.java</code> and <code>web/QueueServlet.java</code> below.</li>
+  <li>Copy Day 3's <code>book.html</code> into <code>src/main/webapp</code> and <code>style.css</code> into <code>src/main/webapp/css</code>. Change the form tag to <code>&lt;form ... action="book" method="post"&gt;</code> and remove the <code>book.js</code> script line (it was the Day 3 demo that stops sending).</li>
+  <li>Run on server, open <code>/careclinic/book.html</code>, and test.</li>
+ </ol>
+</div>
+<div class="file"><span>File: <b>web/BookServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.web;
+
+<span class="hljs-keyword">import</span> com.careclinic.exception.ClinicException;
+<span class="hljs-keyword">import</span> com.careclinic.model.Appointment;
+<span class="hljs-keyword">import</span> com.careclinic.service.ClinicService;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+
+<span class="hljs-comment">/** Day 4: receives the booking form, registers the patient if new, books a token, prints a slip. */</span>
+<span class="hljs-meta">@WebServlet("/book")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">BookServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doPost</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-type">ClinicService</span> <span class="hljs-variable">clinic</span> <span class="hljs-operator">=</span> (ClinicService) getServletContext().getAttribute(<span class="hljs-string">"clinic"</span>);
+
+        <span class="hljs-type">String</span> <span class="hljs-variable">name</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"name"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">phone</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"phone"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">ageText</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"age"</span>);
+        <span class="hljs-type">String</span> <span class="hljs-variable">doctorText</span> <span class="hljs-operator">=</span> req.getParameter(<span class="hljs-string">"doctorId"</span>);
+
+        resp.setContentType(<span class="hljs-string">"text/html; charset=UTF-8"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+        out.println(<span class="hljs-string">"&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;link rel='stylesheet' href='css/style.css'&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;"</span>);
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-type">int</span> <span class="hljs-variable">age</span> <span class="hljs-operator">=</span> Integer.parseInt(ageText);
+            <span class="hljs-type">int</span> <span class="hljs-variable">doctorId</span> <span class="hljs-operator">=</span> Integer.parseInt(doctorText);
+            <span class="hljs-keyword">if</span> (clinic.findPatient(phone) == <span class="hljs-literal">null</span>) {
+                clinic.registerPatient(name, age, <span class="hljs-string">'M'</span>, phone);      <span class="hljs-comment">// new patient: register first</span>
+            }
+            <span class="hljs-type">Appointment</span> <span class="hljs-variable">a</span> <span class="hljs-operator">=</span> clinic.book(phone, doctorId);
+            out.println(<span class="hljs-string">"&lt;div class='card'&gt;&lt;h1&gt;Token "</span> + a.getTokenNo() + <span class="hljs-string">"&lt;/h1&gt;"</span>);
+            out.println(<span class="hljs-string">"&lt;p&gt;"</span> + a.getPatient().getName() + <span class="hljs-string">" with "</span> + a.getDoctor().getName() + <span class="hljs-string">"&lt;/p&gt;"</span>);
+            out.println(<span class="hljs-string">"&lt;p&gt;Fee: Rs "</span> + a.getFee() + <span class="hljs-string">"&lt;/p&gt;&lt;/div&gt;"</span>);
+        } <span class="hljs-keyword">catch</span> (NumberFormatException e) {
+            resp.setStatus(<span class="hljs-number">400</span>);
+            out.println(<span class="hljs-string">"&lt;p class='error'&gt;Age and doctor must be numbers&lt;/p&gt;"</span>);
+        } <span class="hljs-keyword">catch</span> (ClinicException e) {
+            resp.setStatus(<span class="hljs-number">400</span>);
+            out.println(<span class="hljs-string">"&lt;p class='error'&gt;"</span> + e.getMessage() + <span class="hljs-string">"&lt;/p&gt;"</span>);
+        }
+        out.println(<span class="hljs-string">"&lt;p&gt;&lt;a href='book.html'&gt;Book another&lt;/a&gt; | &lt;a href='queue?doctorId=1'&gt;See queue&lt;/a&gt;&lt;/p&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;"</span>);
+    }
+}</code></pre>
+<div class="file"><span>File: <b>web/QueueServlet.java</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51</span><code class="language-java hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.careclinic.web;
+
+<span class="hljs-keyword">import</span> com.careclinic.exception.ClinicException;
+<span class="hljs-keyword">import</span> com.careclinic.model.Appointment;
+<span class="hljs-keyword">import</span> com.careclinic.service.ClinicService;
+<span class="hljs-keyword">import</span> jakarta.servlet.annotation.WebServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServlet;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletRequest;
+<span class="hljs-keyword">import</span> jakarta.servlet.http.HttpServletResponse;
+
+<span class="hljs-keyword">import</span> java.io.IOException;
+<span class="hljs-keyword">import</span> java.io.PrintWriter;
+
+<span class="hljs-comment">/** Day 4: GET shows a doctor's queue, POST calls the next patient and redirects back (PRG). */</span>
+<span class="hljs-meta">@WebServlet("/queue")</span>
+<span class="hljs-keyword">public</span> <span class="hljs-keyword">class</span> <span class="hljs-title class_">QueueServlet</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_">HttpServlet</span> {
+
+    <span class="hljs-keyword">private</span> ClinicService <span class="hljs-title function_">clinic</span><span class="hljs-params">()</span> {
+        <span class="hljs-keyword">return</span> (ClinicService) getServletContext().getAttribute(<span class="hljs-string">"clinic"</span>);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doGet</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-type">int</span> <span class="hljs-variable">doctorId</span> <span class="hljs-operator">=</span> Integer.parseInt(req.getParameter(<span class="hljs-string">"doctorId"</span>));
+        resp.setContentType(<span class="hljs-string">"text/html; charset=UTF-8"</span>);
+        <span class="hljs-type">PrintWriter</span> <span class="hljs-variable">out</span> <span class="hljs-operator">=</span> resp.getWriter();
+        out.println(<span class="hljs-string">"&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;link rel='stylesheet' href='css/style.css'&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;h1&gt;Queue - doctor "</span> + doctorId + <span class="hljs-string">"&lt;/h1&gt;&lt;table border='1'&gt;&lt;tr&gt;&lt;th&gt;Token&lt;/th&gt;&lt;th&gt;Patient&lt;/th&gt;&lt;/tr&gt;"</span>);
+        <span class="hljs-keyword">try</span> {
+            <span class="hljs-keyword">for</span> (Appointment a : clinic().queue(doctorId)) {
+                out.println(<span class="hljs-string">"&lt;tr&gt;&lt;td&gt;"</span> + a.getTokenNo() + <span class="hljs-string">"&lt;/td&gt;&lt;td&gt;"</span> + a.getPatient().getName() + <span class="hljs-string">"&lt;/td&gt;&lt;/tr&gt;"</span>);
+            }
+        } <span class="hljs-keyword">catch</span> (ClinicException e) {
+            out.println(<span class="hljs-string">"&lt;tr&gt;&lt;td colspan='2'&gt;"</span> + e.getMessage() + <span class="hljs-string">"&lt;/td&gt;&lt;/tr&gt;"</span>);
+        }
+        out.println(<span class="hljs-string">"&lt;/table&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;form method='post' action='queue'&gt;&lt;input type='hidden' name='doctorId' value='"</span> + doctorId + <span class="hljs-string">"'&gt;"</span>);
+        out.println(<span class="hljs-string">"&lt;button&gt;Call next patient&lt;/button&gt;&lt;/form&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;"</span>);
+    }
+
+    <span class="hljs-meta">@Override</span>
+    <span class="hljs-keyword">protected</span> <span class="hljs-keyword">void</span> <span class="hljs-title function_">doPost</span><span class="hljs-params">(HttpServletRequest req, HttpServletResponse resp)</span> <span class="hljs-keyword">throws</span> IOException {
+        <span class="hljs-type">int</span> <span class="hljs-variable">doctorId</span> <span class="hljs-operator">=</span> Integer.parseInt(req.getParameter(<span class="hljs-string">"doctorId"</span>));
+        <span class="hljs-keyword">try</span> {
+            clinic().callNext(doctorId);
+        } <span class="hljs-keyword">catch</span> (ClinicException e) {
+            <span class="hljs-comment">// nothing to call; the queue page will show the current state</span>
+        }
+        resp.sendRedirect(<span class="hljs-string">"queue?doctorId="</span> + doctorId);       <span class="hljs-comment">// Post/Redirect/Get</span>
+    }
+}</code></pre>
+<h3>Test results</h3>
+<span class="olab">Book Ravi Kumar (34) with doctor 1</span><pre class="out"><code class="nohighlight">Token 1
+Ravi Kumar with Dr. Lakshmi
+Fee: Rs 500.0</code></pre>
+<span class="olab">Book Sita Devi (67) with doctor 1</span><pre class="out"><code class="nohighlight">Token 2
+Fee: Rs 400.0</code></pre>
+<span class="olab">Book Ravi again</span><pre class="out"><code class="nohighlight">Ravi Kumar already has token 1        (HTTP 400)</code></pre>
+<span class="olab">Age typed as abc</span><pre class="out"><code class="nohighlight">Age and doctor must be numbers       (HTTP 400)</code></pre>
+<span class="olab">/queue?doctorId=1, then click Call next patient</span><pre class="out"><code class="nohighlight">Before:  1 Ravi Kumar | 2 Sita Devi
+POST /queue  →  302 redirect to queue?doctorId=1
+After:   2 Sita Devi</code></pre>
+<div class="proj">
+ <h3>Done when</h3>
+ <ul class="check">
+  <li>Booking from the browser shows the slip; booking the same patient again shows the error.</li>
+  <li>Booking in one browser tab and refreshing the queue in another shows the new token (shared ClinicService).</li>
+  <li>Pressing F5 after "Call next" does not call another patient (PRG).</li>
+ </ul>
+ <p><b>Notice the limitation:</b> HTML inside <code>out.println</code> is ugly and hard to change. Tomorrow JSP fixes that, and we add login. <b>Interview line:</b> "My servlets only handle HTTP; the business rules stayed in the service class from my console version."</p>
+</div>
+
+
+</div></section></main></body></html>

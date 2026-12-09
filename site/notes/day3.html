@@ -1,0 +1,1182 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Day 3 · SQL, HTML, CSS and JavaScript</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trainer's manual. IDEA: one real project, built day by day.
+   COLOUR: stone ground, black ink, brick accent; each concept block has its own colour so the eye learns the layout. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5750,#a39c93);
+--line:light-dark(#cfc9c1,#38332e);--soft:light-dark(#f3f1ed,#1c1917);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1d16);
+--code:light-dark(#f6f4f1,#14120f);--codeink:light-dark(#22201c,#e6e1da);--ok:light-dark(#2d6a3e,#7fd197);--okbg:light-dark(#e6f2e8,#16261b);
+--blue:light-dark(#1f4f8f,#86b6ff);--bluebg:light-dark(#e7eef8,#17202d);--amber:light-dark(#8a5a00,#f2c46e);--amberbg:light-dark(#fbf1dc,#2b2213);
+--teal:light-dark(#0f5e6e,#6fd0c2);--tealbg:light-dark(#e3f1f2,#132628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+a{color:var(--acc);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:light-dark(#141210,#0c0b0a);color:#ece8e2}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;white-space:nowrap;color:inherit}
+.brand b{display:grid;place-items:center;width:34px;height:34px;background:var(--acc);color:#fff;border-radius:6px;font-size:15px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7;line-height:1.1}
+.search{position:relative;flex:1;max-width:520px;margin-inline:auto}
+.search input{width:100%;height:42px;border-radius:8px;border:1px solid #4a4540;background:#25221f;color:#ece8e2;padding:0 14px 0 38px;font:inherit;font-size:16px}
+.search input::placeholder{color:#a39c93}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.7}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0/.25);max-height:min(70vh,560px);overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--accbg)}
+.results b{display:block;font-size:14.5px}.results small{display:block;color:var(--mute);font-size:13px}
+.results mark{background:none;color:var(--acc);font-weight:700}
+.results p{margin:0;padding:14px;color:var(--mute)}
+.ib{display:grid;place-items:center;min-width:44px;height:44px;border-radius:8px;border:1px solid #4a4540;background:none;color:#ece8e2;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.menu{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);font-size:15px}
+.side a{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.side a i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.side a:hover{background:var(--panel)}
+.side a.cur{background:var(--ink);color:var(--bg)}.side a.cur i{color:var(--bg)}
+.side a.fin>span::after{content:" ✓";color:var(--ok);font-weight:700}
+.side .sub{display:none;margin:0 0 6px 32px;border-left:2px solid var(--line)}
+.side .sub.open{display:block}
+.side .sub a{font-size:13.5px;padding:4px 10px;color:var(--mute)}
+.side .sub a:hover{color:var(--ink)}
+.side .sub a.on{color:var(--acc);font-weight:600}
+.sg{margin:18px 10px 6px;font-size:13px;font-weight:700;color:var(--acc)}
+.prog{margin:4px 10px 10px;font-size:13.5px;color:var(--mute)}
+.prog div{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+main{padding:0 max(3vw,18px) 90px;min-height:80vh}
+.view[hidden]{display:none}
+.page{max-width:920px}
+
+/* headings */
+.hero{padding:42px 0 14px}
+.kick{margin:0 0 6px;font-weight:700;color:var(--acc);font-size:15px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:66ch;margin:0 0 18px}
+.lede b{color:var(--ink)}
+h2{font-size:clamp(25px,2.8vw,32px);line-height:1.15;margin:0 0 10px}
+h3{font-size:20px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:74ch}
+ul,ol{padding-left:24px}li{margin:5px 0}li::marker{color:var(--acc);font-weight:700}
+:not(pre)>code{font-size:.86em;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.part{margin:56px 0 0;padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part small{font-size:15px;font-weight:500;opacity:.75}
+.meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 22px;padding:0;list-style:none;font-size:15px}
+.meta li b{display:block;font-size:clamp(24px,3vw,32px);line-height:1;color:var(--acc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.done{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:700}
+.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dayhead{padding:38px 0 20px;border-bottom:2px solid var(--ink)}
+.goal{font-size:19px;max-width:66ch;margin:0 0 14px}
+.outcomes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:16px 0}
+.outcomes b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.outcomes ul{margin:4px 0}
+
+/* concept layout (approved v3 format) */
+.concept{margin:56px 0 0;padding-top:24px;border-top:3px solid var(--ink)}
+.cnum{display:inline-block;font-weight:800;font-size:14px;color:#fff;background:var(--acc);border-radius:5px;padding:2px 9px;margin-bottom:10px}
+.oneline{font-size:20px;line-height:1.45;font-weight:600;max-width:62ch;margin:4px 0 14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{margin:0}
+.steps a{display:inline-block;font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink)}
+.steps a:hover{border-color:var(--acc);color:var(--acc)}
+.blk{margin:24px 0 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:12.5px;color:#fff;letter-spacing:0}
+.t1 .tag{color:var(--ink)}.t1 .tag i{background:var(--ink);color:var(--bg)}
+.t2 .tag{color:var(--blue)}.t2 .tag i{background:var(--blue)}
+.t3 .tag{color:var(--acc)}.t3 .tag i{background:var(--acc)}
+.t4 .tag{color:var(--ok)}.t4 .tag i{background:var(--ok)}
+.t5 .tag{color:var(--amber)}.t5 .tag i{background:var(--amber)}
+.t6 .tag{color:var(--blue)}.t6 .tag i{background:var(--blue)}
+.t0 .tag{color:var(--teal)}.t0 .tag i{background:var(--teal)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:6px 20px 10px}
+.story>p,.story li{max-width:70ch}
+.ask{margin:16px 0;padding:14px 18px;border-radius:10px;background:var(--tealbg);font-size:18px;font-weight:700;line-height:1.45}
+.ask span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.flow{list-style:none;margin:16px 0;padding:0;display:grid;gap:0;max-width:640px;counter-reset:fl}
+.flow li{position:relative;margin:0;padding:8px 14px 8px 48px;background:var(--soft);border:1px solid var(--line);border-radius:10px;counter-increment:fl}
+.flow li::before{content:counter(fl);position:absolute;left:12px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px}
+.flow li+li{margin-top:26px}
+.flow li+li::after{content:"↓";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-weight:800;color:var(--teal);font-size:18px;line-height:24px}
+.mm{margin:16px 0;padding:14px 18px;border-radius:10px;border:2px dashed var(--teal);background:var(--tealbg)}
+.mm>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.mm p{margin:0;font-weight:600;font-size:16.5px}
+.without{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--amberbg);border:1px solid var(--line)}
+.without>b,.where>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.without>b{color:var(--amber)}
+.where{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.where>b{color:var(--ok)}
+.without ul,.where ul{margin:4px 0;padding-left:20px}
+.dl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.dl:hover{border-color:var(--teal);color:var(--teal)}
+.dl{text-align:left}.dl svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cdl{float:right;margin:-4px 0 6px 10px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.dlgrid .dl{justify-content:flex-start;padding:10px 12px}
+.say{margin:14px 0;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ink)}
+.say>b:first-child{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.say p{margin:6px 0}
+.syn{background:var(--bluebg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.syn pre{background:var(--panel)}
+.syn dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15.5px;margin:12px 0 0}
+.syn dt{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;color:var(--blue)}
+.syn dd{margin:0}
+.real{background:var(--okbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.real>p:first-child{margin-top:0}.real>:last-child{margin-bottom:0}
+.mist{display:grid;gap:12px}
+.mi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mi>b:first-child{display:block;margin-bottom:4px}
+.mi p{margin:6px 0}
+.mi pre{margin:8px 0;font-size:13px}
+.fix{color:var(--ok);font-weight:600}
+.iq{display:grid;gap:10px}
+.iq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.iq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;gap:10px}
+.iq summary::-webkit-details-marker{display:none}
+.iq summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-weight:800;color:var(--acc);margin-top:2px}
+.iq details[open] summary::before{content:"–"}
+.iq .ans{padding:10px 14px;border-radius:8px;background:var(--bluebg);margin:0 0 12px 32px}
+.iq .ans>p:first-child{margin-top:0}.iq .ans>:last-child{margin-bottom:0}
+.iq .ans::before{content:"Say: ";font-weight:700;color:var(--blue)}
+
+/* code */
+pre{background:var(--code);color:var(--codeink);border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;overflow-x:auto;font-size:14px;line-height:1.6;tab-size:4;margin:0}
+pre.ln{display:flex;padding-left:0}
+pre.ln .g{flex:none;position:sticky;left:0;padding:0 12px 0 14px;margin-right:14px;text-align:right;color:var(--mute);opacity:.75;border-right:1px solid var(--line);background:var(--code);user-select:none;white-space:pre}
+pre.ln code{flex:1;white-space:pre}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.file b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.cp{min-height:32px;padding:0 12px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none}
+.cp:hover{border-color:var(--ink)}
+pre.out{border-left-color:var(--ok);background:var(--okbg)}
+pre.err{border-left-color:var(--acc);background:var(--accbg)}
+pre.out .in{color:var(--blue);font-weight:700}
+.olab{display:block;font-size:12.5px;font-weight:700;color:var(--ok);margin:10px 0 4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.dg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:600px;height:auto}
+.dg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.dg .hi{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.dg .gr{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}
+.dg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.5}
+.dg .am{fill:var(--amberbg);stroke:var(--amber);stroke-width:1.5}
+.dg text{fill:var(--ink);font:600 14px "Schibsted Grotesk",sans-serif}
+.dg text.m{font:13px "JetBrains Mono",monospace}
+.dg text.s{font-weight:400;font-size:12.5px;fill:var(--mute)}
+.dg .ar{stroke:var(--acc);stroke-width:2.2;fill:none;marker-end:url(#ah)}
+.dg .ar2{stroke:var(--mute);stroke-width:1.8;fill:none;marker-end:url(#ah2);stroke-dasharray:5 4}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.shots .shot{margin:0}
+
+/* lab + project */
+.lab{display:grid;gap:14px;counter-reset:task}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;counter-increment:task}
+.task>h4{margin:0 0 6px;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.task>h4::before{content:"Task " counter(task);font-size:12.5px;font-weight:800;color:#fff;background:var(--amber);border-radius:5px;padding:2px 8px;flex:none}
+.task .uses{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+.task details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.task summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.task details.think summary{color:var(--teal)}
+h3.wsec{margin:42px 0 12px;padding:10px 16px;border-radius:10px;background:var(--soft);border-left:5px solid var(--teal);font-size:21px}
+.task .hint{font-size:15px;color:var(--mute)}
+.proj{border:2px solid var(--teal);border-radius:14px;padding:18px 20px;background:var(--tealbg);margin:14px 0}
+.proj>h3:first-child{margin-top:0;color:var(--teal)}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--teal);font-weight:700}
+.steplist{counter-reset:s;list-style:none;padding:0}
+.steplist>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steplist>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sched td:first-child{white-space:nowrap;font-weight:700}
+.daycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);position:relative}
+.dc:hover{border-color:var(--ink)}
+.dc .n{font-weight:800;font-size:13px;color:var(--acc)}
+.dc strong{font-size:18px;line-height:1.25}
+.dc span{font-size:14px;color:var(--mute)}
+.dc em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--teal);margin-top:auto}
+.dc.fin::after{content:"Done ✓";position:absolute;right:14px;top:14px;font-size:13px;font-weight:700;color:var(--ok)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:56px}
+.pn a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:700;color:var(--ink)}
+.pn a:hover{border-color:var(--acc)}
+.pn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pn .next{text-align:right}
+.note{padding:12px 16px;border:1px dashed var(--acc);border-radius:10px;background:var(--accbg);font-size:15.5px;margin:14px 0}
+.top{position:fixed;right:18px;bottom:18px;z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.top.on{opacity:.9;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);margin-top:60px;padding-top:16px;color:var(--mute);font-size:14px}
+
+.hljs-keyword,.hljs-built_in,.hljs-type{color:light-dark(#a3271a,#ff8a70);font-weight:600}
+.hljs-string,.hljs-regexp{color:light-dark(#2f6b2f,#9ad28e)}
+.hljs-comment,.hljs-quote{color:light-dark(#7d766d,#8d867c);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#8a4b00,#f2b35e)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-meta,.hljs-doctag{color:light-dark(#8b2f8b,#e39be3)}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:light-dark(#a3271a,#ff8a70)}
+.hljs-attr,.hljs-attribute,.hljs-selector-class,.hljs-selector-id,.hljs-property{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-params,.hljs-variable{color:inherit}
+
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;z-index:25;top:64px;left:0;width:min(320px,86vw);background:var(--bg);transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgb(0 0 0/.3)}
+ .side.open{transform:none}
+ .menu{display:grid}
+ .brand span{display:none}
+}
+@media (max-width:600px){
+ body{font-size:16px}.bar{gap:8px}
+ pre{font-size:13px}.oneline{font-size:18px}
+ .syn dl{grid-template-columns:1fr}.syn dd{margin-bottom:6px}
+ .pn{grid-template-columns:1fr}.pn .next{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,.side,.pn,.cp,.done,.top,.dl,.dlrow{display:none!important}.shell{display:block}pre{white-space:pre-wrap}}
+
+.sx{max-width:940px;margin:0 auto;padding:28px max(4vw,16px) 60px}.sxhead{border-bottom:3px solid var(--ink);padding-bottom:14px;margin-bottom:10px}
+.sxhead small{display:block;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:13px}.sxhead h1{margin:4px 0 0;font-size:30px;line-height:1.2}
+.cdl{display:none}@media print{body{background:#fff}.brk{break-before:page}.concept{break-inside:auto}pre{white-space:pre-wrap}details{display:block}details>*{display:block}}</style>
+</head><body><main class="sx"><header class="sxhead"><small>Java Full Stack · CareClinic · student notes</small><h1>Day 3 · SQL, HTML, CSS and JavaScript</h1></header><section class="sxpart"><div class="page"><header class="dayhead">
+ <p class="kick">Day 3 of 8 · Database and front end</p>
+ <h1>SQL, HTML, CSS and JavaScript: CareClinic gets a memory and a face</h1>
+ <p class="goal">Yesterday's app forgets everything when it closes. Today CareClinic gets a <b>MySQL database</b> (patients, doctors, appointments that survive a restart), and its first <b>web page</b>: a booking form that checks the phone number in the browser.</p>
+ <div class="outcomes"><b>By the end of today, every student can</b><ul>
+  <li>Design tables with primary keys, foreign keys and constraints.</li>
+  <li>Write INSERT, UPDATE, DELETE and SELECT with WHERE, ORDER BY, GROUP BY, JOIN and subqueries.</li>
+  <li>Build a form with HTML, style it with CSS, and validate it with JavaScript.</li>
+ </ul></div>
+ 
+ <p class="note"><b>Before the first query:</b> open MySQL Workbench, connect, and run the two project files <span>careclinic schema + seed</span> (Part C) once. Every query below runs on that data, so every student sees the same results as this page.</p>
+ 
+</header>
+
+<h2 class="part">Part A · Theory + type along <small>9 concepts</small></h2>
+
+<section class="concept"><span class="cnum">Concept 3.1</span><h2>Database, tables and keys</h2><p class="oneline">A database stores data permanently in <b>tables</b> (rows and columns). A <b>primary key</b> identifies each row; a <b>foreign key</b> links a row to a row in another table.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>Our Day 2 program keeps patients in a <code>HashMap</code>. Close the program, open it again: every patient is gone. Where should data live so it survives?</p>
+<p>Objects live in RAM, and RAM is wiped when the program stops or the power goes. You could save to a text file, but then try answering "all senior patients who saw Dr. Lakshmi last week" from a text file, with three receptionists writing to it at the same time. You'd be writing your own database, badly.</p>
+<ol class="flow"><li>A <b>database</b> (MySQL) is a separate program whose only job is to store data safely on disk and answer questions about it</li><li>Data is kept in <b>tables</b>: one table per kind of thing (<code>patients</code>, <code>doctors</code>, <code>appointments</code>), one <b>row</b> per item, one <b>column</b> per field</li><li>Each row needs a guaranteed-unique identity: the <b>primary key</b> (<code>id</code>)</li><li>An appointment doesn't copy the patient's name; it stores <code>patient_id</code>, a <b>foreign key</b> pointing to the patient's row</li><li>MySQL then <i>refuses</i> bad data: an appointment for patient 999 that doesn't exist, a second patient with the same phone (<code>UNIQUE</code>)</li></ol>
+<div class="mm"><b>Mental model</b><p>Table = a register book. Row = one line in it. Primary key = the serial number on the line. Foreign key = "see register B, line 7".</p></div>
+<p><b>Why not store the patient's name in each appointment?</b> Because if Ravi's phone changes, you'd have to fix it in 50 appointment rows. Store each fact once and point to it; that's called <b>normalization</b>.</p>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's four tables: <code>doctors</code>, <code>patients</code>, <code>appointments</code>, <code>users</code>. The rule "one token number per doctor per day" is enforced by <code>UNIQUE (doctor_id, visit_date, token_no)</code>, so the database itself blocks duplicates.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Java variables and collections live in RAM and disappear when the program stops. A clinic must still know yesterday's patients tomorrow, so data goes into a database, saved on disk.</p>
+ <p>A table is like a <b>register book</b>: columns are the printed headings (name, age, phone), each row is one patient. Every row gets a unique number, the <b>id</b> (primary key), like a hospital registration number. The appointments register doesn't copy the patient's name; it writes the patient's id, which points back to the patients register. That pointer is a <b>foreign key</b>.</p>
+ <div class="dg"><svg viewBox="0 0 700 210" role="img" aria-label="Tables: patients and doctors each linked to appointments by patient_id and doctor_id foreign keys">
+  
+  <rect class="bl" x="10" y="10" width="190" height="130" rx="8"></rect><text x="24" y="32">patients</text>
+  <text class="m" x="24" y="56">id  PK</text><text class="m" x="24" y="76">name, age, gender</text><text class="m" x="24" y="96">phone UNIQUE</text><text class="m" x="24" y="116">created_at</text>
+  <rect class="hi" x="250" y="40" width="200" height="160" rx="8"></rect><text x="264" y="62">appointments</text>
+  <text class="m" x="264" y="86">id  PK</text><text class="m" x="264" y="106">patient_id  FK</text><text class="m" x="264" y="126">doctor_id   FK</text><text class="m" x="264" y="146">visit_date, token_no</text><text class="m" x="264" y="166">status, fee</text><text class="s" x="264" y="188">UNIQUE(doctor, date, token)</text>
+  <rect class="bl" x="500" y="10" width="190" height="130" rx="8"></rect><text x="514" y="32">doctors</text>
+  <text class="m" x="514" y="56">id  PK</text><text class="m" x="514" y="76">name, phone</text><text class="m" x="514" y="96">specialization</text><text class="m" x="514" y="116">fee, daily_limit</text>
+  <path class="ar" d="M250 106H204"></path><path class="ar" d="M450 126H496"></path>
+  <text class="s" x="10" y="170">one patient → many appointments</text><text class="s" x="490" y="170">one doctor → many appointments</text>
+ </svg></div>
+ <div class="tw"><table>
+  <tbody><tr><th>Constraint</th><th>Meaning</th><th>In CareClinic</th></tr>
+  <tr><td><code>PRIMARY KEY</code></td><td>Unique, never empty, identifies the row</td><td><code>id</code> in every table</td></tr>
+  <tr><td><code>AUTO_INCREMENT</code></td><td>MySQL gives 1, 2, 3… automatically</td><td>New patient ids</td></tr>
+  <tr><td><code>FOREIGN KEY</code></td><td>Value must exist in the other table</td><td>Can't book for patient 99 if there's no patient 99</td></tr>
+  <tr><td><code>UNIQUE</code></td><td>No two rows with the same value</td><td>One registration per phone; one token number per doctor per day</td></tr>
+  <tr><td><code>NOT NULL</code>, <code>DEFAULT</code>, <code>CHECK</code></td><td>Required, default value, allowed range</td><td>status defaults to 'WAITING'; age 0–120</td></tr>
+ </tbody></table></div>
+ <div class="say"><b>Think of it like this</b><p>"Your Day 2 classes become tables: class Patient → table <code>patients</code>, field → column, object → row. The <code>Appointment</code> object held a Patient object; the table holds a <code>patient_id</code>. Same relationship, stored differently."</p></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">CREATE</span> DATABASE careclinic;
+USE careclinic;
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TABLE</span> table_name (
+    <span class="hljs-keyword">column</span>  TYPE  constraints,
+    ...
+    <span class="hljs-keyword">FOREIGN</span> KEY (col) <span class="hljs-keyword">REFERENCES</span> other_table(id)
+);
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <p>Run in MySQL Workbench (lightning icon). This is the real CareClinic schema used for the rest of the course.</p>
+ <div class="file"><span>File: <b>schema.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- CareClinic database (MySQL 8)</span>
+<span class="hljs-keyword">DROP</span> DATABASE IF <span class="hljs-keyword">EXISTS</span> careclinic;
+<span class="hljs-keyword">CREATE</span> DATABASE careclinic;
+USE careclinic;
+
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TABLE</span> doctors (
+    id              <span class="hljs-type">INT</span> AUTO_INCREMENT <span class="hljs-keyword">PRIMARY</span> KEY,
+    name            <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">100</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    phone           <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">15</span>)  <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    specialization  <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">60</span>)  <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    fee             <span class="hljs-type">DECIMAL</span>(<span class="hljs-number">8</span>,<span class="hljs-number">2</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    daily_limit     <span class="hljs-type">INT</span>          <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-number">30</span>
+);
+
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TABLE</span> patients (
+    id          <span class="hljs-type">INT</span> AUTO_INCREMENT <span class="hljs-keyword">PRIMARY</span> KEY,
+    name        <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">100</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    age         <span class="hljs-type">INT</span>          <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">CHECK</span> (age <span class="hljs-keyword">BETWEEN</span> <span class="hljs-number">0</span> <span class="hljs-keyword">AND</span> <span class="hljs-number">120</span>),
+    gender      <span class="hljs-type">CHAR</span>(<span class="hljs-number">1</span>)      <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    phone       <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">15</span>)  <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">UNIQUE</span>,
+    created_at  <span class="hljs-type">TIMESTAMP</span>    <span class="hljs-keyword">DEFAULT</span> <span class="hljs-built_in">CURRENT_TIMESTAMP</span>
+);
+
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TABLE</span> appointments (
+    id          <span class="hljs-type">INT</span> AUTO_INCREMENT <span class="hljs-keyword">PRIMARY</span> KEY,
+    patient_id  <span class="hljs-type">INT</span>          <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    doctor_id   <span class="hljs-type">INT</span>          <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    visit_date  <span class="hljs-type">DATE</span>         <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    token_no    <span class="hljs-type">INT</span>          <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    status      <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">10</span>)  <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span> <span class="hljs-keyword">DEFAULT</span> <span class="hljs-string">'WAITING'</span>,
+    fee         <span class="hljs-type">DECIMAL</span>(<span class="hljs-number">8</span>,<span class="hljs-number">2</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    <span class="hljs-keyword">FOREIGN</span> KEY (patient_id) <span class="hljs-keyword">REFERENCES</span> patients(id),
+    <span class="hljs-keyword">FOREIGN</span> KEY (doctor_id)  <span class="hljs-keyword">REFERENCES</span> doctors(id),
+    <span class="hljs-keyword">UNIQUE</span> (doctor_id, visit_date, token_no)
+);
+
+<span class="hljs-keyword">CREATE</span> <span class="hljs-keyword">TABLE</span> users (
+    username   <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">30</span>)  <span class="hljs-keyword">PRIMARY</span> KEY,
+    password   <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">100</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>,
+    full_name  <span class="hljs-type">VARCHAR</span>(<span class="hljs-number">100</span>) <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">NULL</span>
+);</code></pre>
+ <p>Check: <code>SHOW TABLES;</code> and <code>DESCRIBE patients;</code></p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>The two most important constraints are business rules: <code>phone UNIQUE</code> blocks duplicate registrations even if two receptionists click at the same time, and <code>UNIQUE (doctor_id, visit_date, token_no)</code> makes it impossible for two patients to get the same token. The Java code checks these too, but the database is the final guard.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Inserting an appointment for a patient that doesn't exist</b><pre class="err"><code class="nohighlight">ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails</code></pre><p class="fix">Insert the patient first, then the appointment with that patient's id.</p></div>
+ <div class="mi"><b>Dropping a table others depend on</b><pre class="err"><code class="nohighlight">DROP TABLE patients;
+ERROR 3730 (HY000): Cannot drop table 'patients' referenced by a foreign key constraint</code></pre><p class="fix">Drop child tables (appointments) first, or drop the whole database during practice.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>Primary key vs unique key?</summary><div class="ans"><p>Both prevent duplicates. A table has one primary key and it can't be NULL; it can have many unique keys and they can allow NULL. The primary key is what foreign keys point to.</p></div></details>
+ <details open=""><summary>What is a foreign key?</summary><div class="ans"><p>A column that refers to the primary key of another table. It keeps data consistent: you can't add an appointment for a patient who doesn't exist, or delete a patient who still has appointments.</p></div></details>
+ <details open=""><summary>DELETE vs TRUNCATE vs DROP?</summary><div class="ans"><p>DELETE removes chosen rows (with WHERE) and can be rolled back. TRUNCATE removes all rows quickly and resets AUTO_INCREMENT. DROP removes the whole table, structure included.</p></div></details>
+ <details open=""><summary>What is normalization?</summary><div class="ans"><p>Organising tables to avoid repeating data. We store the doctor's name once in <code>doctors</code> and only the id in <code>appointments</code>, so changing a doctor's name updates one row, not thousands.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.2</span><h2>INSERT, UPDATE, DELETE</h2><p class="oneline">INSERT adds rows, UPDATE changes existing rows, DELETE removes rows. UPDATE and DELETE must almost always have a WHERE.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The table exists. How do you put a patient in, fix a typo in their name, or remove a wrong entry?</p>
+<p>You don't open the table like a spreadsheet; you send MySQL a <b>command</b> in SQL, the language every relational database understands. Three commands change data.</p>
+<ol class="flow"><li><b>INSERT</b> adds a new row: <code>INSERT INTO patients (name, age, gender, phone) VALUES ('Ravi', 65, 'M', '9848022338');</code> (the <code>id</code> is generated by AUTO_INCREMENT)</li><li><b>UPDATE</b> changes rows that already exist: <code>UPDATE patients SET phone = '9000000001' WHERE id = 3;</code></li><li><b>DELETE</b> removes rows: <code>DELETE FROM appointments WHERE id = 12;</code></li><li>The <b>WHERE</b> decides <i>which</i> rows. Forget it, and UPDATE changes every patient; DELETE empties the table</li><li>Check before you change: run <code>SELECT * FROM patients WHERE id = 3;</code> first, and see exactly which rows your WHERE matches</li></ol>
+<div class="mm"><b>Mental model</b><p>INSERT = write a new line in the register. UPDATE = correct a line. DELETE = strike it out. WHERE = your finger pointing at which line.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>Booking a token is an INSERT; "Call next patient" is an UPDATE of <code>status</code> from WAITING to DONE; cancelling is an UPDATE to CANCELLED. Real apps rarely DELETE business records; they change a status so history is kept.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Every action at the reception desk is one of these: a new patient registers (INSERT), a token is marked done (UPDATE), a wrong entry is removed (DELETE). Without WHERE, UPDATE changes <b>every</b> row: one forgotten WHERE marks every patient in the database as DONE.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> patients (name, age, gender, phone) <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">'Lavanya'</span>, <span class="hljs-number">23</span>, <span class="hljs-string">'F'</span>, <span class="hljs-string">'9012345678'</span>);
+<span class="hljs-keyword">UPDATE</span> appointments <span class="hljs-keyword">SET</span> status <span class="hljs-operator">=</span> <span class="hljs-string">'DONE'</span> <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">5</span>;
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> appointments <span class="hljs-keyword">WHERE</span> id <span class="hljs-operator">=</span> <span class="hljs-number">8</span>;
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>q_dml.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- 1. INSERT: a new patient registers</span>
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> patients (name, age, gender, phone)
+<span class="hljs-keyword">VALUES</span> (<span class="hljs-string">'Lavanya'</span>, <span class="hljs-number">23</span>, <span class="hljs-string">'F'</span>, <span class="hljs-string">'9012345678'</span>);
+
+<span class="hljs-comment">-- 2. UPDATE: Kiran's token is done</span>
+<span class="hljs-keyword">UPDATE</span> appointments <span class="hljs-keyword">SET</span> status <span class="hljs-operator">=</span> <span class="hljs-string">'DONE'</span>
+<span class="hljs-keyword">WHERE</span> patient_id <span class="hljs-operator">=</span> <span class="hljs-number">5</span> <span class="hljs-keyword">AND</span> visit_date <span class="hljs-operator">=</span> CURDATE();
+
+<span class="hljs-comment">-- 3. DELETE: remove a wrong entry (ALWAYS with WHERE)</span>
+<span class="hljs-keyword">DELETE</span> <span class="hljs-keyword">FROM</span> appointments <span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">'CANCELLED'</span>;
+
+<span class="hljs-keyword">SELECT</span> id, name, phone <span class="hljs-keyword">FROM</span> patients <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">'Lavanya'</span>;
+<span class="hljs-keyword">SELECT</span> token_no, patient_id, status <span class="hljs-keyword">FROM</span> appointments
+<span class="hljs-keyword">WHERE</span> doctor_id <span class="hljs-operator">=</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AND</span> visit_date <span class="hljs-operator">=</span> CURDATE();</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+----+---------+------------+
+| id | name    | phone      |
++----+---------+------------+
+|  7 | Lavanya | 9012345678 |
++----+---------+------------+
++----------+------------+---------+
+| token_no | patient_id | status  |
++----------+------------+---------+
+|        1 |          2 | DONE    |
+|        2 |          5 | DONE    |
+|        3 |          1 | WAITING |
++----------+------------+---------+</code></pre>
+ <p>Lavanya got id 7 automatically (AUTO_INCREMENT; 6 patients already existed). Kiran's token 2 is now DONE.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>On Day 6, Java sends exactly these statements: registering a patient is the INSERT, "Call next patient" is <code>UPDATE appointments SET status = 'DONE' WHERE id = ?</code>, and "Cancel" sets status to 'CANCELLED'. Notice CareClinic never DELETEs appointments; it marks them cancelled, so the history and the reports stay correct. Real systems rarely delete business data.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>MySQL Workbench refuses UPDATE/DELETE</b><pre class="err"><code class="nohighlight">Error Code: 1175. You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column.</code></pre><p class="fix">Use the id in WHERE, or Edit → Preferences → SQL Editor → untick "Safe Updates" → reconnect.</p></div>
+ <div class="mi"><b>Duplicate phone</b><pre class="err"><code class="nohighlight">ERROR 1062 (23000): Duplicate entry '9848022338' for key 'phone'</code></pre><p class="fix">That's the UNIQUE constraint doing its job. Search the patient instead of registering again.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>DDL vs DML vs DQL?</summary><div class="ans"><p>DDL defines structure: CREATE, ALTER, DROP, TRUNCATE. DML changes data: INSERT, UPDATE, DELETE. DQL reads data: SELECT. (DCL: GRANT, REVOKE; TCL: COMMIT, ROLLBACK.)</p></div></details>
+ <details open=""><summary>What happens if you run UPDATE without WHERE?</summary><div class="ans"><p>Every row in the table is updated. That's why production databases use transactions, backups and safe-update modes.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.3</span><h2>SELECT, WHERE, ORDER BY, LIKE, LIMIT</h2><p class="oneline">SELECT reads data. WHERE filters rows, ORDER BY sorts them, LIKE matches patterns, LIMIT returns only the first few.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>There are 10,000 appointments in the table. The doctor's screen needs only today's waiting patients, in token order. How do you ask for just that?</p>
+<p>Fetching everything into Java and filtering there would be slow and wasteful. The database is built to search; you describe <b>what</b> you want and MySQL works out <b>how</b> to find it fast.</p>
+<ol class="flow"><li><code>SELECT token_no, patient_id</code>: which columns you want (<code>*</code> = all)</li><li><code>FROM appointments</code>: from which table</li><li><code>WHERE doctor_id = 1 AND status = 'WAITING'</code>: keep only matching rows</li><li><code>ORDER BY token_no</code>: sort them (add <code>DESC</code> for reverse)</li><li><code>LIMIT 1</code>: only the first row, e.g. "who's next?"</li><li>Searching text? <code>WHERE name LIKE 'Ra%'</code>: names starting with "Ra" (<code>%</code> = any characters)</li></ol>
+<div class="mm"><b>Mental model</b><p>A SELECT is a sentence: "Give me <i>these columns</i> from <i>this table</i> where <i>this is true</i>, sorted <i>like this</i>, only <i>this many</i>."</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>The queue page, the patient search box (LIKE), "next patient" (ORDER BY + LIMIT 1). On Day 6 these exact queries move into Java with JDBC.</li><li>Interview: the order MySQL actually processes a query: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>Every screen in CareClinic is a SELECT: "show seniors", "search names starting with S", "who is the next token for Dr. Lakshmi?" (filter today's WAITING tokens, sort by token, take the first one).</p>
+ <p>Read a query in this order: <b>FROM</b> which table → <b>WHERE</b> which rows → <b>SELECT</b> which columns → <b>ORDER BY</b> how sorted → <b>LIMIT</b> how many.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> col1, col2 <span class="hljs-keyword">FROM</span> <span class="hljs-keyword">table</span>
+<span class="hljs-keyword">WHERE</span> <span class="hljs-keyword">condition</span>            <span class="hljs-comment">-- =, &lt;&gt;, &gt;, &lt;, BETWEEN, IN (...), LIKE 'S%', IS NULL, AND, OR</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> col <span class="hljs-keyword">DESC</span>          <span class="hljs-comment">-- ASC is the default</span>
+LIMIT <span class="hljs-number">10</span>;
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>q_select.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- all senior patients, oldest first</span>
+<span class="hljs-keyword">SELECT</span> name, age, phone
+<span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">WHERE</span> age <span class="hljs-operator">&gt;=</span> <span class="hljs-number">60</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> age <span class="hljs-keyword">DESC</span>;
+
+<span class="hljs-comment">-- names starting with 'S' or 'K'</span>
+<span class="hljs-keyword">SELECT</span> name <span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">WHERE</span> name <span class="hljs-keyword">LIKE</span> <span class="hljs-string">'S%'</span> <span class="hljs-keyword">OR</span> name <span class="hljs-keyword">LIKE</span> <span class="hljs-string">'K%'</span>;
+
+<span class="hljs-comment">-- today's waiting tokens for doctor 1, in order</span>
+<span class="hljs-keyword">SELECT</span> token_no, patient_id
+<span class="hljs-keyword">FROM</span> appointments
+<span class="hljs-keyword">WHERE</span> doctor_id <span class="hljs-operator">=</span> <span class="hljs-number">1</span> <span class="hljs-keyword">AND</span> visit_date <span class="hljs-operator">=</span> CURDATE() <span class="hljs-keyword">AND</span> status <span class="hljs-operator">=</span> <span class="hljs-string">'WAITING'</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> token_no
+LIMIT <span class="hljs-number">1</span>;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+-----------+-----+------------+
+| name      | age | phone      |
++-----------+-----+------------+
+| Sita Devi |  67 | 9000012345 |
++-----------+-----+------------+
++-----------+
+| name      |
++-----------+
+| Sita Devi |
+| Kiran     |
++-----------+
++----------+------------+
+| token_no | patient_id |
++----------+------------+
+|        2 |          5 |
++----------+------------+</code></pre>
+ <p>The third query is exactly "Now serving" for Dr. Lakshmi: token 2 (Kiran, patient 5).</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>The patient search box on Day 6 runs <code>SELECT * FROM patients WHERE name LIKE ? OR phone LIKE ? ORDER BY name</code> with <code>%ravi%</code>. The queue page runs the "today, WAITING, ORDER BY token_no" query.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Using = with NULL</b><p><code>WHERE phone = NULL</code> never matches anything.</p><p class="fix">Use <code>IS NULL</code> / <code>IS NOT NULL</code>.</p></div>
+ <div class="mi"><b>Double quotes vs single quotes</b><p>Text values use single quotes: <code>'Dr. Rao'</code>. Double quotes work in MySQL by default but fail in other databases.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>WHERE vs HAVING?</summary><div class="ans"><p>WHERE filters rows before grouping; HAVING filters groups after GROUP BY and can use aggregates like COUNT(*). Next concept.</p></div></details>
+ <details open=""><summary>How do you find the 2nd highest fee?</summary><div class="ans"><p><code>SELECT MAX(fee) FROM doctors WHERE fee &lt; (SELECT MAX(fee) FROM doctors);</code> or <code>SELECT DISTINCT fee FROM doctors ORDER BY fee DESC LIMIT 1 OFFSET 1;</code></p></div></details>
+ <details open=""><summary>What do % and _ mean in LIKE?</summary><div class="ans"><p><code>%</code> matches any number of characters, <code>_</code> exactly one. <code>'S%'</code> starts with S, <code>'%ra%'</code> contains "ra".</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.4</span><h2>Aggregates, GROUP BY, HAVING</h2><p class="oneline">Aggregate functions (COUNT, SUM, AVG, MIN, MAX) turn many rows into one number. GROUP BY does that per group; HAVING filters the groups.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The clinic owner asks: "How many patients did each doctor see today, and how much did we collect?" That's not one row. It's a summary. How does SQL summarise?</p>
+<p>Reports don't want individual rows; they want totals, counts and averages, often per category. Doing this in Java means fetching every row and adding up in loops. SQL can do it in one statement.</p>
+<ol class="flow"><li>Aggregate functions squash many rows into one value: <code>COUNT(*)</code>, <code>SUM(fee)</code>, <code>AVG(fee)</code>, <code>MIN</code>, <code>MAX</code></li><li><code>GROUP BY doctor_id</code> first splits the rows into piles, one pile per doctor</li><li>The aggregate then runs <b>per pile</b>: one result row per doctor</li><li><code>WHERE</code> filters rows <b>before</b> grouping (only <code>status = 'DONE'</code>)</li><li><code>HAVING</code> filters the groups <b>after</b> (only doctors with <code>COUNT(*) &gt; 5</code>)</li></ol>
+<div class="mm"><b>Mental model</b><p>GROUP BY = sort the slips into piles by doctor. The aggregate = count or add up each pile. WHERE removes slips before sorting; HAVING throws away whole piles after.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's <b>daily report</b> page: patients and collection per doctor. Interview favourite: WHERE vs HAVING, and "find the second-highest fee".</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>The clinic owner doesn't want 500 rows; she wants "how many patients did each doctor see and how much was collected". That's <b>GROUP BY doctor</b> with <b>COUNT</b> and <b>SUM</b>. Think of sorting the day's slips into one pile per doctor, then counting each pile.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> group_col, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>), <span class="hljs-built_in">SUM</span>(col), <span class="hljs-built_in">AVG</span>(col)
+<span class="hljs-keyword">FROM</span> <span class="hljs-keyword">table</span>
+<span class="hljs-keyword">WHERE</span> row_condition
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> group_col
+<span class="hljs-keyword">HAVING</span> group_condition;     <span class="hljs-comment">-- e.g. HAVING COUNT(*) &gt;= 2</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>q_group.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- how many appointments in each status today?</span>
+<span class="hljs-keyword">SELECT</span> status, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> total
+<span class="hljs-keyword">FROM</span> appointments
+<span class="hljs-keyword">WHERE</span> visit_date <span class="hljs-operator">=</span> CURDATE()
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> status
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> status;
+
+<span class="hljs-comment">-- money collected per doctor (all days, only DONE visits)</span>
+<span class="hljs-keyword">SELECT</span> doctor_id, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> patients, <span class="hljs-built_in">SUM</span>(fee) <span class="hljs-keyword">AS</span> collected, <span class="hljs-built_in">AVG</span>(fee) <span class="hljs-keyword">AS</span> avg_fee
+<span class="hljs-keyword">FROM</span> appointments
+<span class="hljs-keyword">WHERE</span> status <span class="hljs-operator">=</span> <span class="hljs-string">'DONE'</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> doctor_id
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-operator">&gt;=</span> <span class="hljs-number">2</span>;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+-----------+-------+
+| status    | total |
++-----------+-------+
+| CANCELLED |     1 |
+| DONE      |     1 |
+| WAITING   |     3 |
++-----------+-------+
++-----------+----------+-----------+------------+
+| doctor_id | patients | collected | avg_fee    |
++-----------+----------+-----------+------------+
+|         1 |        3 |   1300.00 | 433.333333 |
++-----------+----------+-----------+------------+</code></pre>
+ <p>Doctor 1 has 3 DONE visits (2 yesterday, 1 today): 500 + 400 + 400 = 1300. Doctor 2 has only 1, so HAVING removes that group.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>CareClinic's <b>Report</b> page is one GROUP BY query (with a LEFT JOIN so doctors with zero patients still appear). On Day 2 we built the same report in Java with a loop and a Map; the database does it in one statement and much faster.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Selecting a column that isn't grouped</b><pre class="err"><code class="nohighlight">SELECT doctor_id, patient_id, COUNT(*) FROM appointments GROUP BY doctor_id;
+ERROR 1055 (42000): Expression #2 of SELECT list is not in GROUP BY clause ...</code></pre><p class="fix">Every selected column must be in GROUP BY or inside an aggregate.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>COUNT(*) vs COUNT(column)?</summary><div class="ans"><p>COUNT(*) counts rows. COUNT(column) counts rows where that column is not NULL. That's why the LEFT JOIN report uses COUNT(a.id): doctors with no appointments get 0, not 1.</p></div></details>
+ <details open=""><summary>Order of execution of a SELECT?</summary><div class="ans"><p>FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.5</span><h2>JOINs</h2><p class="oneline">A JOIN combines rows from two tables using a matching column, usually a foreign key with the primary key it points to.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The appointments table only stores <code>patient_id = 3</code> and <code>doctor_id = 1</code>. The queue screen must show "Ravi, Dr. Lakshmi". How do you get names back?</p>
+<p>This is the price of storing each fact once: the information you want to show is spread across tables. You need to combine rows that belong together, matching the foreign key to the primary key it points at.</p>
+<ol class="flow"><li>Start with the main table: <code>FROM appointments a</code></li><li>Attach the matching patient row: <code>JOIN patients p ON a.patient_id = p.id</code></li><li>Attach the matching doctor row: <code>JOIN doctors d ON a.doctor_id = d.id</code></li><li>Each result row now has columns from all three tables: <code>SELECT a.token_no, p.name, d.name</code></li><li><b>INNER JOIN</b> keeps only rows with a match on both sides; <b>LEFT JOIN</b> keeps every left row even without a match (a doctor with zero appointments still appears, with NULLs)</li></ol>
+<div class="mm"><b>Mental model</b><p>A JOIN is a lookup: for each appointment slip, look up line N in the patient register and copy the name beside it.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>The queue, the appointment slip, a patient's visit history and the daily report all use JOINs. On Day 7, JPA's <code>@ManyToOne</code> generates these joins for you, but you still need to know what it's doing.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>The appointments table only has numbers: patient 5, doctor 1. The receptionist wants names. JOIN says: "for each appointment, fetch the patient whose <code>id = patient_id</code> and the doctor whose <code>id = doctor_id</code>".</p>
+ <div class="tw"><table>
+  <tbody><tr><th>Join</th><th>Returns</th><th>Clinic question</th></tr>
+  <tr><td><code>INNER JOIN</code> (or JOIN)</td><td>Only rows with a match in both tables</td><td>Today's queue with patient and doctor names</td></tr>
+  <tr><td><code>LEFT JOIN</code></td><td>All rows of the left table, matched data or NULL</td><td>Every doctor with today's count, even zero</td></tr>
+  <tr><td><code>RIGHT JOIN</code></td><td>All rows of the right table</td><td>Rarely used; swap tables and use LEFT</td></tr>
+  <tr><td>Self join</td><td>A table joined with itself</td><td>Employees and their managers</td></tr>
+ </tbody></table></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> a.token_no, p.name, d.name
+<span class="hljs-keyword">FROM</span> appointments a                       <span class="hljs-comment">-- a, p, d are short aliases</span>
+<span class="hljs-keyword">JOIN</span> patients p <span class="hljs-keyword">ON</span> a.patient_id <span class="hljs-operator">=</span> p.id
+<span class="hljs-keyword">JOIN</span> doctors  d <span class="hljs-keyword">ON</span> a.doctor_id  <span class="hljs-operator">=</span> d.id;
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>q_join.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- today's queue with real names (INNER JOIN)</span>
+<span class="hljs-keyword">SELECT</span> a.token_no, p.name <span class="hljs-keyword">AS</span> patient, d.name <span class="hljs-keyword">AS</span> doctor, a.status
+<span class="hljs-keyword">FROM</span> appointments a
+<span class="hljs-keyword">JOIN</span> patients p <span class="hljs-keyword">ON</span> a.patient_id <span class="hljs-operator">=</span> p.id
+<span class="hljs-keyword">JOIN</span> doctors  d <span class="hljs-keyword">ON</span> a.doctor_id  <span class="hljs-operator">=</span> d.id
+<span class="hljs-keyword">WHERE</span> a.visit_date <span class="hljs-operator">=</span> CURDATE()
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> d.name, a.token_no;
+
+<span class="hljs-comment">-- every doctor with today's patient count, even doctors with zero (LEFT JOIN)</span>
+<span class="hljs-keyword">SELECT</span> d.name, <span class="hljs-built_in">COUNT</span>(a.id) <span class="hljs-keyword">AS</span> today_tokens
+<span class="hljs-keyword">FROM</span> doctors d
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> appointments a <span class="hljs-keyword">ON</span> a.doctor_id <span class="hljs-operator">=</span> d.id <span class="hljs-keyword">AND</span> a.visit_date <span class="hljs-operator">=</span> CURDATE()
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> d.id, d.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> d.id;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+----------+------------+-------------+-----------+
+| token_no | patient    | doctor      | status    |
++----------+------------+-------------+-----------+
+|        1 | Arjun      | Dr. Fatima  | WAITING   |
+|        1 | Sita Devi  | Dr. Lakshmi | DONE      |
+|        2 | Kiran      | Dr. Lakshmi | WAITING   |
+|        3 | Ravi Kumar | Dr. Lakshmi | WAITING   |
+|        1 | Meena      | Dr. Rao     | CANCELLED |
++----------+------------+-------------+-----------+
++-------------+--------------+
+| name        | today_tokens |
++-------------+--------------+
+| Dr. Lakshmi |            3 |
+| Dr. Rao     |            1 |
+| Dr. Fatima  |            1 |
+| Dr. Suresh  |            0 |
++-------------+--------------+</code></pre>
+ <p>With an INNER JOIN, Dr. Suresh (no appointments today) would disappear. LEFT JOIN keeps him with 0, which is what a report needs.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>The <code>AppointmentDao</code> (Day 6) uses one JOIN query to build complete Appointment objects with their Patient and Doctor in a single trip to the database. The report uses the LEFT JOIN + GROUP BY above.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Forgetting the ON condition</b><p>Without <code>ON</code>, MySQL pairs every appointment with every patient (a "cross join"): 8 × 6 = 48 rows of nonsense.</p></div>
+ <div class="mi"><b>Ambiguous column</b><pre class="err"><code class="nohighlight">ERROR 1052 (23000): Column 'name' in field list is ambiguous</code></pre><p class="fix">Both patients and doctors have <code>name</code>; write <code>p.name</code> or <code>d.name</code>.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>INNER JOIN vs LEFT JOIN?</summary><div class="ans"><p>INNER returns only matching rows from both tables. LEFT returns all rows from the left table, with NULLs where the right table has no match. Example: all doctors with their patient count, including doctors with none.</p></div></details>
+ <details open=""><summary>Find doctors who have no appointments today.</summary><div class="ans"><p><code>SELECT d.name FROM doctors d LEFT JOIN appointments a ON a.doctor_id = d.id AND a.visit_date = CURDATE() WHERE a.id IS NULL;</code> (lab task 4).</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.6</span><h2>Subqueries</h2><p class="oneline">A subquery is a SELECT inside another query. The inner query runs first, and its result is used by the outer one.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>"Which doctors charge more than the average fee?" You need the average before you can compare to it. How do you use one query's answer inside another?</p>
+<p>Some questions have two steps: find a value, then use it. You could run two queries and copy the number by hand, but the number changes as data changes. SQL lets you nest the first question inside the second.</p>
+<ol class="flow"><li>Write the inner question on its own: <code>SELECT AVG(fee) FROM doctors</code> → say 450</li><li>Put it in brackets where the value is needed: <code>SELECT name FROM doctors WHERE fee &gt; (SELECT AVG(fee) FROM doctors)</code></li><li>MySQL runs the inner query first, then the outer query using its result</li><li>Inner query returns a list? Use <code>IN</code>: patients <code>WHERE id IN (SELECT patient_id FROM appointments WHERE ...)</code></li><li>Many subqueries can also be written as JOINs; use whichever reads more clearly</li></ol>
+<div class="mm"><b>Mental model</b><p>A subquery is a question inside a question; the inner one is answered first.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>Report-style questions ("patients who never came back", "doctor with the most visits"), and very common in campus SQL rounds.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>"Patients older than the <i>average</i> age": we first need the average (one query), then the patients above it (second query). A subquery puts both in one statement.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> ... <span class="hljs-keyword">WHERE</span> col <span class="hljs-operator">&gt;</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">AVG</span>(col) <span class="hljs-keyword">FROM</span> ...);        <span class="hljs-comment">-- single value</span>
+<span class="hljs-keyword">SELECT</span> ... <span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> patient_id <span class="hljs-keyword">FROM</span> ...);  <span class="hljs-comment">-- list of values</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>q_sub.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-comment">-- patients who have never booked any appointment</span>
+<span class="hljs-keyword">SELECT</span> name, phone <span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">WHERE</span> id <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">IN</span> (<span class="hljs-keyword">SELECT</span> patient_id <span class="hljs-keyword">FROM</span> appointments);
+
+<span class="hljs-comment">-- patients older than the average age</span>
+<span class="hljs-keyword">SELECT</span> name, age <span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">WHERE</span> age <span class="hljs-operator">&gt;</span> (<span class="hljs-keyword">SELECT</span> <span class="hljs-built_in">AVG</span>(age) <span class="hljs-keyword">FROM</span> patients);</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+--------+------------+
+| name   | phone      |
++--------+------------+
+| Prasad | 9701234567 |
++--------+------------+
++-----------+-----+
+| name      | age |
++-----------+-----+
+| Sita Devi |  67 |
+| Meena     |  45 |
+| Prasad    |  52 |
++-----------+-----+</code></pre>
+ <p>Prasad registered but never booked. Average age is (34+67+8+45+29+52)/6 = 39.2, so Sita, Meena and Prasad are above it.</p>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>Clinics use "registered but never visited" lists to call people for follow-ups. In CareClinic, a JOIN is usually faster and clearer, but interviews love subqueries, especially "second highest salary".</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Subquery returns more than one row</b><pre class="err"><code class="nohighlight">ERROR 1242 (21000): Subquery returns more than 1 row</code></pre><p class="fix">Use <code>IN (...)</code> instead of <code>=</code> when the inner query can return several values.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>Find the second highest salary (fee) using a subquery.</summary><div class="ans"><p><code>SELECT MAX(fee) FROM doctors WHERE fee &lt; (SELECT MAX(fee) FROM doctors);</code></p></div></details>
+ <details open=""><summary>Subquery vs JOIN?</summary><div class="ans"><p>Both can answer many of the same questions. JOINs are usually faster and better when you need columns from both tables; subqueries read naturally for "compare with an aggregate" or "not in" questions.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.7</span><h2>HTML: pages and forms</h2><p class="oneline">HTML describes the <b>structure</b> of a web page: headings, text, tables and forms. A <code>&lt;form&gt;</code> collects input and sends it to the server.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The receptionist can't type SQL or run Java in a console. What does she actually look at and click?</p>
+<p>Users need a screen: labels, boxes to type in, buttons. In a web app, that screen is a page the browser draws from <b>HTML</b>. HTML doesn't calculate anything; it describes what's on the page and what each part means.</p>
+<ol class="flow"><li>Tags mark the meaning of content: <code>&lt;h1&gt;</code> heading, <code>&lt;p&gt;</code> paragraph, <code>&lt;table&gt;</code> table</li><li>A <code>&lt;form&gt;</code> collects input. <code>action="book"</code> says where to send it, <code>method="post"</code> says how</li><li>Each <code>&lt;input name="phone"&gt;</code> becomes one piece of data; the <b>name</b> attribute is the key the server will read</li><li>Built-in checks before sending: <code>required</code>, <code>pattern="[0-9]{10}"</code>, <code>type="number"</code></li><li>Pressing the submit button makes the browser send an HTTP request with all the fields (see "How the web works")</li></ol>
+<div class="mm"><b>Mental model</b><p>HTML is the skeleton and the paper form. The <code>name</code> of each input is the label the server uses to find the value.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>Day 3's <code>book.html</code> becomes Day 4's servlet form and Day 5's JSP. <code>name="phone"</code> here ↔ <code>request.getParameter("phone")</code> there: if the two don't match exactly, the servlet gets <code>null</code>.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>From Day 4, receptionists won't use a console; they'll use a browser. HTML is the skeleton of every screen. The most important part for us is the <b>form</b>: each <code>&lt;input name="phone"&gt;</code> becomes a value the server reads with <code>request.getParameter("phone")</code>. The <code>name</code> attribute is the bridge between the page and Java.</p>
+ <div class="tw"><table>
+  <tbody><tr><th>Tag</th><th>Use</th></tr>
+  <tr><td><code>&lt;h1&gt; &lt;p&gt; &lt;a&gt;</code></td><td>Heading, paragraph, link</td></tr>
+  <tr><td><code>&lt;table&gt; &lt;tr&gt; &lt;th&gt; &lt;td&gt;</code></td><td>Queue and report tables</td></tr>
+  <tr><td><code>&lt;form action method&gt;</code></td><td>Where to send the data (a servlet URL) and how (GET/POST)</td></tr>
+  <tr><td><code>&lt;input name type required&gt;</code></td><td>Text, number, password; <code>required</code> blocks empty submits</td></tr>
+  <tr><td><code>&lt;select&gt;&lt;option value&gt;</code></td><td>Doctor dropdown: shows the name, sends the id</td></tr>
+  <tr><td><code>&lt;button&gt;</code></td><td>Submits the form</td></tr>
+ </tbody></table></div>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-xml hljs" data-highlighted="yes"><span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">action</span>=<span class="hljs-string">"book"</span> <span class="hljs-attr">method</span>=<span class="hljs-string">"post"</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"phone"</span> <span class="hljs-attr">required</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"doctorId"</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"1"</span>&gt;</span>Dr. Lakshmi<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">button</span>&gt;</span>Book token<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span>
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <p>Create a folder <code>careclinic-ui</code> with three files. Open <code>book.html</code> in Chrome (double-click). The CSS and JS files come in the next two concepts.</p>
+ <div class="file"><span>File: <b>book.html</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37</span><code class="language-xml hljs" data-highlighted="yes"><span class="hljs-meta">&lt;!DOCTYPE <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">"en"</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">"UTF-8"</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"viewport"</span> <span class="hljs-attr">content</span>=<span class="hljs-string">"width=device-width, initial-scale=1"</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>CareClinic - Book token<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">"stylesheet"</span> <span class="hljs-attr">href</span>=<span class="hljs-string">"style.css"</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">header</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"top"</span>&gt;</span>Care<span class="hljs-tag">&lt;<span class="hljs-name">b</span>&gt;</span>Clinic<span class="hljs-tag">&lt;/<span class="hljs-name">b</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">header</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Book a token<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"bookForm"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"card"</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Patient name
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"name"</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"name"</span> <span class="hljs-attr">required</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Age
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"age"</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"age"</span> <span class="hljs-attr">type</span>=<span class="hljs-string">"number"</span> <span class="hljs-attr">min</span>=<span class="hljs-string">"0"</span> <span class="hljs-attr">max</span>=<span class="hljs-string">"120"</span> <span class="hljs-attr">required</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Mobile
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"phone"</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"phone"</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">"10"</span> <span class="hljs-attr">placeholder</span>=<span class="hljs-string">"10 digits"</span> <span class="hljs-attr">required</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">label</span>&gt;</span>Doctor
+        <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"doctor"</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"doctorId"</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"1"</span>&gt;</span>Dr. Lakshmi - General (Rs 500)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"2"</span>&gt;</span>Dr. Rao - ENT (Rs 600)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+          <span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">"3"</span>&gt;</span>Dr. Fatima - Child (Rs 400)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span>
+        <span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"error"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"error"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span>&gt;</span>Book token<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">"result"</span> <span class="hljs-attr">class</span>=<span class="hljs-string">"result"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">"book.js"</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>This page becomes <code>book.jsp</code> on Day 5. The form fields keep the same <code>name</code>s, and the <code>action</code> will point to <code>BookServlet</code>.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Input without name</b><p><code>&lt;input id="phone"&gt;</code> looks fine on screen, but the browser does not send fields without a <code>name</code>. The servlet gets <code>null</code>.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>GET vs POST in a form?</summary><div class="ans"><p>GET puts the data in the URL (bookmarkable, limited length, visible), used for search and reading. POST sends it in the request body, used for creating or changing data like registration and booking.</p></div></details>
+ <details open=""><summary>id vs name attribute?</summary><div class="ans"><p><code>id</code> identifies the element for CSS and JavaScript. <code>name</code> is the key used when the form is sent to the server.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.8</span><h2>CSS: styling the page</h2><p class="oneline">CSS controls how HTML <b>looks</b>: colours, spacing, fonts, layout. A selector picks elements; properties style them.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The HTML form works, but it looks like a 1995 government website. How do you control colours, spacing and layout without touching the structure?</p>
+<p>If styles are written inside every tag, changing the brand colour means editing every page. Structure (HTML) and look (CSS) are kept separate so each can change on its own.</p>
+<ol class="flow"><li>Write rules in one file, <code>style.css</code>, and link it from every page</li><li>A <b>selector</b> picks elements: <code>button</code> (all buttons), <code>.error</code> (class), <code>#queue</code> (one id)</li><li><b>Properties</b> style them: <code>color</code>, <code>padding</code>, <code>border-radius</code></li><li>The <b>box model</b>: every element is content + padding + border + margin</li><li>Layout: <code>display:flex</code> lines things up in a row; <code>grid</code> for 2-D layouts</li></ol>
+<div class="mm"><b>Mental model</b><p>HTML says what it is; CSS says how it looks. One CSS file dresses every page.</p></div>
+<div class="where"><b>Where you will use it</b><ul><li>CareClinic's <code>style.css</code> styles every JSP. You won't be asked to design in a Java interview, but you'll be expected to read and fix CSS in any full-stack job.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>HTML is the skeleton; CSS is the clothes. Keep all styles in one file (<code>style.css</code>) linked from every page, so the whole app looks consistent and one change updates every screen.</p>
+ <div class="tw"><table>
+  <tbody><tr><th>Selector</th><th>Picks</th></tr>
+  <tr><td><code>button</code></td><td>Every &lt;button&gt;</td></tr>
+  <tr><td><code>.card</code></td><td>Elements with <code>class="card"</code></td></tr>
+  <tr><td><code>#error</code></td><td>The element with <code>id="error"</code></td></tr>
+  <tr><td><code>input.bad</code></td><td>Inputs that also have class "bad"</td></tr>
+  <tr><td><code>button:hover</code></td><td>A button while the mouse is over it</td></tr>
+ </tbody></table></div>
+ <p><b>Box model:</b> every element is a box: content → <code>padding</code> (inside space) → <code>border</code> → <code>margin</code> (outside space). <code>box-sizing: border-box</code> makes widths include padding, which avoids most layout surprises.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-css hljs" data-highlighted="yes">selector { property: value; property: value; }
+<span class="hljs-selector-class">.card</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#fff</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">20px</span>; <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">10px</span>; }
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>style.css</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13</span><code class="language-css hljs" data-highlighted="yes">* { <span class="hljs-attribute">box-sizing</span>: border-box; }
+<span class="hljs-selector-tag">body</span> { <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span>; <span class="hljs-attribute">font-family</span>: Arial, sans-serif; <span class="hljs-attribute">background</span>: <span class="hljs-number">#f2f5f7</span>; <span class="hljs-attribute">color</span>: <span class="hljs-number">#1d2a33</span>; }
+<span class="hljs-selector-class">.top</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#0f5e6e</span>; <span class="hljs-attribute">color</span>: <span class="hljs-number">#fff</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">14px</span> <span class="hljs-number">24px</span>; <span class="hljs-attribute">font-size</span>: <span class="hljs-number">20px</span>; }
+<span class="hljs-selector-class">.top</span> <span class="hljs-selector-tag">b</span> { <span class="hljs-attribute">color</span>: <span class="hljs-number">#9be3d4</span>; }
+<span class="hljs-selector-tag">main</span> { <span class="hljs-attribute">max-width</span>: <span class="hljs-number">460px</span>; <span class="hljs-attribute">margin</span>: <span class="hljs-number">24px</span> auto; <span class="hljs-attribute">padding</span>: <span class="hljs-number">0</span> <span class="hljs-number">16px</span>; }
+<span class="hljs-selector-class">.card</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#fff</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">20px</span>; <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">10px</span>; <span class="hljs-attribute">box-shadow</span>: <span class="hljs-number">0</span> <span class="hljs-number">1px</span> <span class="hljs-number">4px</span> <span class="hljs-built_in">rgba</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>, .<span class="hljs-number">1</span>); }
+<span class="hljs-selector-tag">label</span> { <span class="hljs-attribute">display</span>: block; <span class="hljs-attribute">margin-bottom</span>: <span class="hljs-number">12px</span>; <span class="hljs-attribute">color</span>: <span class="hljs-number">#4a5a66</span>; <span class="hljs-attribute">font-size</span>: <span class="hljs-number">14px</span>; }
+<span class="hljs-selector-tag">input</span>, select { <span class="hljs-attribute">display</span>: block; <span class="hljs-attribute">width</span>: <span class="hljs-number">100%</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">9px</span>; <span class="hljs-attribute">margin-top</span>: <span class="hljs-number">4px</span>; <span class="hljs-attribute">border</span>: <span class="hljs-number">1px</span> solid <span class="hljs-number">#c5d0d8</span>; <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>; <span class="hljs-attribute">font-size</span>: <span class="hljs-number">15px</span>; }
+<span class="hljs-selector-tag">input</span><span class="hljs-selector-class">.bad</span> { <span class="hljs-attribute">border-color</span>: <span class="hljs-number">#c0392b</span>; <span class="hljs-attribute">background</span>: <span class="hljs-number">#fdf0ee</span>; }
+<span class="hljs-selector-tag">button</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#0f5e6e</span>; <span class="hljs-attribute">color</span>: <span class="hljs-number">#fff</span>; <span class="hljs-attribute">border</span>: <span class="hljs-number">0</span>; <span class="hljs-attribute">padding</span>: <span class="hljs-number">10px</span> <span class="hljs-number">20px</span>; <span class="hljs-attribute">border-radius</span>: <span class="hljs-number">6px</span>; <span class="hljs-attribute">font-size</span>: <span class="hljs-number">15px</span>; <span class="hljs-attribute">cursor</span>: pointer; }
+<span class="hljs-selector-tag">button</span><span class="hljs-selector-pseudo">:hover</span> { <span class="hljs-attribute">background</span>: <span class="hljs-number">#0b4753</span>; }
+<span class="hljs-selector-class">.error</span> { <span class="hljs-attribute">color</span>: <span class="hljs-number">#c0392b</span>; <span class="hljs-attribute">min-height</span>: <span class="hljs-number">1em</span>; <span class="hljs-attribute">margin</span>: <span class="hljs-number">0</span> <span class="hljs-number">0</span> <span class="hljs-number">8px</span>; }
+<span class="hljs-selector-class">.result</span> { <span class="hljs-attribute">font-size</span>: <span class="hljs-number">18px</span>; <span class="hljs-attribute">font-weight</span>: bold; <span class="hljs-attribute">color</span>: <span class="hljs-number">#0f5e6e</span>; }</code></pre>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>The final CareClinic web app uses one <code>css/style.css</code> for all pages (login, dashboard, queue, report). The class <code>bad</code> is added by JavaScript to show a red box around a wrong phone number.</p>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>Difference between class and id selectors?</summary><div class="ans"><p>A class (<code>.name</code>) can be used on many elements; an id (<code>#name</code>) should be unique on the page. Classes are preferred for styling.</p></div></details>
+ <details open=""><summary>What is the box model?</summary><div class="ans"><p>Content, padding, border and margin around every element. With <code>box-sizing: border-box</code>, the width includes padding and border.</p></div></details>
+ <details open=""><summary>Inline vs internal vs external CSS?</summary><div class="ans"><p>Inline is a <code>style</code> attribute on one element; internal is a <code>&lt;style&gt;</code> tag in the page; external is a separate .css file linked with <code>&lt;link&gt;</code>. External is best for real apps: reusable and cached by the browser.</p></div></details>
+</div></div></section>
+
+<section class="concept"><span class="cnum">Concept 3.9</span><h2>JavaScript: validation and the DOM</h2><p class="oneline">JavaScript runs <b>in the browser</b> and makes the page react: check input before sending, show messages, change content, all without reloading.</p><div class="blk t0"><p class="tag"><i>0</i>Explained step by step</p><div class="story">
+<p class="ask"><span>The question</span>The receptionist types 9 digits and clicks Book. Should the request travel to the server just to be told "phone must be 10 digits"?</p>
+<p>HTML can only show and send. Anything that should <i>react</i> instantly in the page, like checking input, showing a message, or updating part of the screen, needs code running inside the browser. That language is JavaScript.</p>
+<ol class="flow"><li>Listen for an event: <code>form.addEventListener('submit', ...)</code></li><li>Read the value from the page (the <b>DOM</b> is the page as objects): <code>document.getElementById('phone').value</code></li><li>Check it: <code>/^\d{10}$/.test(phone)</code></li><li>If wrong: <code>e.preventDefault()</code> stops the request, and you show a message in the page</li><li>If right: let the form submit normally to the server</li></ol>
+<div class="mm"><b>Mental model</b><p>JavaScript is the receptionist's assistant checking the form before it goes to the doctor. Fast feedback, but the doctor (server) still double-checks everything.</p></div>
+<p><b>Why does the server validate again?</b> Anyone can switch JavaScript off or send a request with Postman. Browser checks are for convenience; server checks are for safety.</p>
+<div class="where"><b>Where you will use it</b><ul><li><code>book.js</code> on Day 3; on Day 7, <code>fetch()</code> calls the Spring Boot API and updates the waiting screen without reloading.</li></ul></div>
+</div></div><div class="blk t1"><p class="tag"><i>1</i>Understand it</p>
+ <p>If the receptionist types a 5-digit phone, why wait for a server round trip to say "invalid"? JavaScript checks it instantly. The <b>DOM</b> is the page as objects JavaScript can read and change: <code>document.getElementById('phone')</code> gives the input box; setting <code>textContent</code> changes text on screen.</p>
+ <p><b>Important:</b> browser checks are for convenience only. Anyone can switch JavaScript off, so the server (Java) must check again. CareClinic checks the phone in JS, in Java, and with a UNIQUE column in MySQL.</p>
+</div><div class="blk t2"><p class="tag"><i>2</i>Syntax</p><div class="syn">
+ <pre><code class="language-javascript hljs" data-highlighted="yes"><span class="hljs-keyword">const</span> box = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'phone'</span>);       <span class="hljs-comment">// find an element</span>
+form.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">'submit'</span>, <span class="hljs-keyword">function</span> (<span class="hljs-params">event</span>) {   <span class="hljs-comment">// run code when something happens</span>
+  <span class="hljs-keyword">if</span> (!<span class="hljs-regexp">/^[6-9][0-9]{9}$/</span>.<span class="hljs-title function_">test</span>(box.<span class="hljs-property">value</span>)) {          <span class="hljs-comment">// regular expression test</span>
+    event.<span class="hljs-title function_">preventDefault</span>();                           <span class="hljs-comment">// stop sending the form</span>
+    box.<span class="hljs-property">classList</span>.<span class="hljs-title function_">add</span>(<span class="hljs-string">'bad'</span>);                         <span class="hljs-comment">// change its style</span>
+  }
+});
+</code></pre>
+</div></div><div class="blk t3"><p class="tag"><i>3</i>Type &amp; run (practical)</p>
+ <div class="file"><span>File: <b>book.js</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</span><code class="language-javascript hljs" data-highlighted="yes"><span class="hljs-comment">// Runs in the browser. Checks the form BEFORE anything is sent to the server.</span>
+<span class="hljs-keyword">const</span> form = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'bookForm'</span>);
+<span class="hljs-keyword">const</span> error = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'error'</span>);
+<span class="hljs-keyword">let</span> lastToken = <span class="hljs-number">0</span>;
+
+form.<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">'submit'</span>, <span class="hljs-keyword">function</span> (<span class="hljs-params">event</span>) {
+  event.<span class="hljs-title function_">preventDefault</span>();                        <span class="hljs-comment">// today: stay on this page (Day 4: send to a servlet)</span>
+
+  <span class="hljs-keyword">const</span> name = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'name'</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">const</span> age = <span class="hljs-title class_">Number</span>(<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'age'</span>).<span class="hljs-property">value</span>);
+  <span class="hljs-keyword">const</span> phoneBox = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'phone'</span>);
+  <span class="hljs-keyword">const</span> phone = phoneBox.<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>();
+
+  <span class="hljs-keyword">if</span> (!<span class="hljs-regexp">/^[6-9][0-9]{9}$/</span>.<span class="hljs-title function_">test</span>(phone)) {          <span class="hljs-comment">// same rule as Java's phone.matches(...)</span>
+    error.<span class="hljs-property">textContent</span> = <span class="hljs-string">'Enter a valid 10-digit mobile number'</span>;
+    phoneBox.<span class="hljs-property">classList</span>.<span class="hljs-title function_">add</span>(<span class="hljs-string">'bad'</span>);
+    <span class="hljs-keyword">return</span>;
+  }
+  phoneBox.<span class="hljs-property">classList</span>.<span class="hljs-title function_">remove</span>(<span class="hljs-string">'bad'</span>);
+  error.<span class="hljs-property">textContent</span> = <span class="hljs-string">''</span>;
+
+  lastToken++;
+  <span class="hljs-keyword">const</span> doctor = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'doctor'</span>);
+  <span class="hljs-keyword">const</span> doctorName = doctor.<span class="hljs-property">options</span>[doctor.<span class="hljs-property">selectedIndex</span>].<span class="hljs-property">text</span>.<span class="hljs-title function_">split</span>(<span class="hljs-string">' - '</span>)[<span class="hljs-number">0</span>];
+  <span class="hljs-keyword">const</span> fee = age &gt;= <span class="hljs-number">60</span> ? <span class="hljs-string">'senior discount applies'</span> : <span class="hljs-string">'normal fee'</span>;
+  <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(<span class="hljs-string">'result'</span>).<span class="hljs-property">textContent</span> =
+      <span class="hljs-string">'Token '</span> + lastToken + <span class="hljs-string">' booked for '</span> + name + <span class="hljs-string">' with '</span> + doctorName + <span class="hljs-string">' ('</span> + fee + <span class="hljs-string">')'</span>;
+  form.<span class="hljs-title function_">reset</span>();
+});</code></pre>
+ <p>Open <code>book.html</code>, type an invalid phone and click Book, then a valid one:</p>
+ <div class="shots"><figure class="shot"><img src="data:image/webp;base64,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" width="520" height="640" alt="Invalid phone: red box and message, form not sent" loading="lazy"><figcaption>Invalid phone: red box and message, form not sent</figcaption></figure><figure class="shot"><img src="data:image/webp;base64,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" width="520" height="640" alt="Valid input: token shown on the page" loading="lazy"><figcaption>Valid input: token shown on the page</figcaption></figure></div>
+</div><div class="blk t4"><p class="tag"><i>4</i>In the CareClinic project</p><div class="real">
+ <p>The final app's <code>js/app.js</code> runs the same phone check on the Register and Book forms and asks "Cancel this token?" before cancelling. On Day 7, JavaScript's <code>fetch()</code> calls the Spring Boot API every 15 seconds to show the live token status.</p>
+</div></div><div class="blk t5"><p class="tag"><i>5</i>Mistakes students make</p><div class="mist">
+ <div class="mi"><b>Script runs before the HTML exists</b><p>A <code>&lt;script&gt;</code> in <code>&lt;head&gt;</code> runs before the form is created, so <code>getElementById</code> returns null.</p><p class="fix">Put the script at the end of <code>&lt;body&gt;</code> (as we did) or add <code>defer</code>.</p></div>
+ <div class="mi"><b>Forgetting preventDefault</b><p>The message flashes and disappears because the form is sent and the page reloads.</p></div>
+</div></div><div class="blk t6"><p class="tag"><i>6</i>Interview</p><div class="iq">
+ <details open=""><summary>What is the DOM?</summary><div class="ans"><p>The Document Object Model: the browser's tree of objects representing the page. JavaScript uses it to find, read and change elements.</p></div></details>
+ <details open=""><summary>Client-side vs server-side validation?</summary><div class="ans"><p>Client-side (JavaScript) gives instant feedback but can be bypassed. Server-side (Java) is mandatory for security and correctness. Real apps do both.</p></div></details>
+ <details open=""><summary>let vs const vs var?</summary><div class="ans"><p><code>const</code> can't be reassigned, <code>let</code> can; both are block-scoped. <code>var</code> is function-scoped and older; avoid it.</p></div></details>
+ <details open=""><summary>== vs === in JavaScript?</summary><div class="ans"><p><code>==</code> converts types before comparing (<code>"5" == 5</code> is true); <code>===</code> compares value and type (false). Use <code>===</code>.</p></div></details>
+</div></div></section>
+
+<h2 class="part">Part B · Practical lab <small>SQL on the CareClinic data</small></h2>
+<p>Reset the data before the lab by running <code>schema.sql</code> and <code>seed.sql</code> again, so results match.</p>
+<div class="lab">
+ <div class="task"><h4>Patients aged 20 to 40</h4><p class="uses">Uses: WHERE, BETWEEN, ORDER BY</p>
+  <p>Show name and age of patients aged 20–40, youngest first.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t1.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> name, age <span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">WHERE</span> age <span class="hljs-keyword">BETWEEN</span> <span class="hljs-number">20</span> <span class="hljs-keyword">AND</span> <span class="hljs-number">40</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> age;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+------------+-----+
+| name       | age |
++------------+-----+
+| Kiran      |  29 |
+| Ravi Kumar |  34 |
++------------+-----+</code></pre></details>
+ </div>
+ <div class="task"><h4>Patients by gender</h4><p class="uses">Uses: GROUP BY, COUNT, AVG, ROUND</p>
+  <p>For each gender: number of patients and average age (1 decimal).</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t2.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> gender, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> patients, ROUND(<span class="hljs-built_in">AVG</span>(age), <span class="hljs-number">1</span>) <span class="hljs-keyword">AS</span> avg_age
+<span class="hljs-keyword">FROM</span> patients
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> gender
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> gender;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+--------+----------+---------+
+| gender | patients | avg_age |
++--------+----------+---------+
+| F      |        2 |    56.0 |
+| M      |        4 |    30.8 |
++--------+----------+---------+</code></pre></details>
+ </div>
+ <div class="task"><h4>Money collected per doctor</h4><p class="uses">Uses: JOIN, WHERE, GROUP BY, SUM</p>
+  <p>Doctor name, number of DONE visits and total collected, highest first.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t3.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> d.name <span class="hljs-keyword">AS</span> doctor, <span class="hljs-built_in">COUNT</span>(<span class="hljs-operator">*</span>) <span class="hljs-keyword">AS</span> seen, <span class="hljs-built_in">SUM</span>(a.fee) <span class="hljs-keyword">AS</span> collected
+<span class="hljs-keyword">FROM</span> appointments a
+<span class="hljs-keyword">JOIN</span> doctors d <span class="hljs-keyword">ON</span> a.doctor_id <span class="hljs-operator">=</span> d.id
+<span class="hljs-keyword">WHERE</span> a.status <span class="hljs-operator">=</span> <span class="hljs-string">'DONE'</span>
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> d.id, d.name
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> collected <span class="hljs-keyword">DESC</span>;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+-------------+------+-----------+
+| doctor      | seen | collected |
++-------------+------+-----------+
+| Dr. Lakshmi |    3 |   1300.00 |
+| Dr. Rao     |    1 |    600.00 |
++-------------+------+-----------+</code></pre></details>
+ </div>
+ <div class="task"><h4>Doctors with no appointments today</h4><p class="uses">Uses: LEFT JOIN, IS NULL</p>
+  <p class="hint"><b>Hint:</b> Put the date condition inside the ON, not in WHERE, otherwise the LEFT JOIN behaves like an INNER JOIN.</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t4.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> d.name
+<span class="hljs-keyword">FROM</span> doctors d
+<span class="hljs-keyword">LEFT</span> <span class="hljs-keyword">JOIN</span> appointments a <span class="hljs-keyword">ON</span> a.doctor_id <span class="hljs-operator">=</span> d.id <span class="hljs-keyword">AND</span> a.visit_date <span class="hljs-operator">=</span> CURDATE()
+<span class="hljs-keyword">WHERE</span> a.id <span class="hljs-keyword">IS</span> <span class="hljs-keyword">NULL</span>;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+------------+
+| name       |
++------------+
+| Dr. Suresh |
++------------+</code></pre></details>
+ </div>
+ <div class="task"><h4>Raise Dr. Rao's fee by 10%</h4><p class="uses">Uses: UPDATE with an expression</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t5.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">UPDATE</span> doctors <span class="hljs-keyword">SET</span> fee <span class="hljs-operator">=</span> fee <span class="hljs-operator">*</span> <span class="hljs-number">1.10</span> <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">'Dr. Rao'</span>;
+<span class="hljs-keyword">SELECT</span> name, fee <span class="hljs-keyword">FROM</span> doctors <span class="hljs-keyword">WHERE</span> name <span class="hljs-operator">=</span> <span class="hljs-string">'Dr. Rao'</span>;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+---------+--------+
+| name    | fee    |
++---------+--------+
+| Dr. Rao | 660.00 |
++---------+--------+</code></pre></details>
+ </div>
+ <div class="task"><h4>Regular patients (2 or more visits)</h4><p class="uses">Uses: JOIN, GROUP BY, HAVING</p>
+  <details><summary>Show solution</summary><div class="file"><span>File: <b>t6.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6</span><code class="language-sql hljs" data-highlighted="yes"><span class="hljs-keyword">SELECT</span> p.name, <span class="hljs-built_in">COUNT</span>(a.id) <span class="hljs-keyword">AS</span> visits
+<span class="hljs-keyword">FROM</span> patients p
+<span class="hljs-keyword">JOIN</span> appointments a <span class="hljs-keyword">ON</span> a.patient_id <span class="hljs-operator">=</span> p.id
+<span class="hljs-keyword">GROUP</span> <span class="hljs-keyword">BY</span> p.id, p.name
+<span class="hljs-keyword">HAVING</span> <span class="hljs-built_in">COUNT</span>(a.id) <span class="hljs-operator">&gt;=</span> <span class="hljs-number">2</span>
+<span class="hljs-keyword">ORDER</span> <span class="hljs-keyword">BY</span> visits <span class="hljs-keyword">DESC</span>, p.name;</code></pre><span class="olab">Result (MySQL)</span><pre class="out"><code class="nohighlight">+------------+--------+
+| name       | visits |
++------------+--------+
+| Meena      |      2 |
+| Ravi Kumar |      2 |
+| Sita Devi  |      2 |
++------------+--------+</code></pre></details>
+ </div>
+ <div class="task"><h4>Front end: senior badge</h4><p class="uses">Uses: JavaScript, DOM</p>
+  <p>In <code>book.js</code>, when the age is 60 or more, also show "Senior citizen: 20% discount" under the form in green, and remove it for younger patients.</p>
+  <p class="hint"><b>Hint:</b> Add <code>&lt;p id="badge"&gt;&lt;/p&gt;</code> to the HTML; set <code>badge.textContent</code> inside the submit handler.</p>
+ </div>
+</div>
+
+<h2 class="part">Part C · Project step 3: the CareClinic database and booking page <small>used by Days 4–8</small></h2>
+<div class="proj">
+ <h3>Goal</h3>
+ <p>Create the real database the web app and the API will use, load sample data, write the queries the screens will need, and build the static booking page prototype.</p>
+ <ol class="steplist">
+  <li>Run <code>schema.sql</code> (Concept 3.1) in Workbench.</li>
+  <li>Run <code>seed.sql</code> below: 4 doctors, 6 patients, yesterday's and today's appointments, and one receptionist login.</li>
+  <li>Write and save the four "screen queries" below in <code>queries.sql</code>. On Day 6 each one becomes a DAO method.</li>
+  <li>Finish <code>book.html</code> + <code>style.css</code> + <code>book.js</code> and test valid and invalid phones.</li>
+ </ol>
+</div>
+<div class="file"><span>File: <b>seed.sql</b></span></div><pre class="ln"><span class="g" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31</span><code class="language-sql hljs" data-highlighted="yes">USE careclinic;
+
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> doctors (name, phone, specialization, fee, daily_limit) <span class="hljs-keyword">VALUES</span>
+(<span class="hljs-string">'Dr. Lakshmi'</span>, <span class="hljs-string">'9440011221'</span>, <span class="hljs-string">'General Physician'</span>, <span class="hljs-number">500.00</span>, <span class="hljs-number">40</span>),
+(<span class="hljs-string">'Dr. Rao'</span>,     <span class="hljs-string">'9440011223'</span>, <span class="hljs-string">'ENT'</span>,               <span class="hljs-number">600.00</span>, <span class="hljs-number">25</span>),
+(<span class="hljs-string">'Dr. Fatima'</span>,  <span class="hljs-string">'9440011225'</span>, <span class="hljs-string">'Paediatrics'</span>,       <span class="hljs-number">400.00</span>, <span class="hljs-number">30</span>),
+(<span class="hljs-string">'Dr. Suresh'</span>,  <span class="hljs-string">'9440011227'</span>, <span class="hljs-string">'Orthopaedics'</span>,      <span class="hljs-number">700.00</span>, <span class="hljs-number">20</span>);
+
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> patients (name, age, gender, phone) <span class="hljs-keyword">VALUES</span>
+(<span class="hljs-string">'Ravi Kumar'</span>, <span class="hljs-number">34</span>, <span class="hljs-string">'M'</span>, <span class="hljs-string">'9848022338'</span>),
+(<span class="hljs-string">'Sita Devi'</span>,  <span class="hljs-number">67</span>, <span class="hljs-string">'F'</span>, <span class="hljs-string">'9000012345'</span>),
+(<span class="hljs-string">'Arjun'</span>,       <span class="hljs-number">8</span>, <span class="hljs-string">'M'</span>, <span class="hljs-string">'9123456780'</span>),
+(<span class="hljs-string">'Meena'</span>,      <span class="hljs-number">45</span>, <span class="hljs-string">'F'</span>, <span class="hljs-string">'9988776655'</span>),
+(<span class="hljs-string">'Kiran'</span>,      <span class="hljs-number">29</span>, <span class="hljs-string">'M'</span>, <span class="hljs-string">'9876501234'</span>),
+(<span class="hljs-string">'Prasad'</span>,     <span class="hljs-number">52</span>, <span class="hljs-string">'M'</span>, <span class="hljs-string">'9701234567'</span>);
+
+<span class="hljs-comment">-- yesterday: all done</span>
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> appointments (patient_id, doctor_id, visit_date, token_no, status, fee) <span class="hljs-keyword">VALUES</span>
+(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, CURDATE() <span class="hljs-operator">-</span> <span class="hljs-type">INTERVAL</span> <span class="hljs-number">1</span> <span class="hljs-keyword">DAY</span>, <span class="hljs-number">1</span>, <span class="hljs-string">'DONE'</span>, <span class="hljs-number">500.00</span>),
+(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, CURDATE() <span class="hljs-operator">-</span> <span class="hljs-type">INTERVAL</span> <span class="hljs-number">1</span> <span class="hljs-keyword">DAY</span>, <span class="hljs-number">2</span>, <span class="hljs-string">'DONE'</span>, <span class="hljs-number">400.00</span>),
+(<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, CURDATE() <span class="hljs-operator">-</span> <span class="hljs-type">INTERVAL</span> <span class="hljs-number">1</span> <span class="hljs-keyword">DAY</span>, <span class="hljs-number">1</span>, <span class="hljs-string">'DONE'</span>, <span class="hljs-number">600.00</span>);
+
+<span class="hljs-comment">-- today</span>
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> appointments (patient_id, doctor_id, visit_date, token_no, status, fee) <span class="hljs-keyword">VALUES</span>
+(<span class="hljs-number">2</span>, <span class="hljs-number">1</span>, CURDATE(), <span class="hljs-number">1</span>, <span class="hljs-string">'DONE'</span>,    <span class="hljs-number">400.00</span>),
+(<span class="hljs-number">5</span>, <span class="hljs-number">1</span>, CURDATE(), <span class="hljs-number">2</span>, <span class="hljs-string">'WAITING'</span>, <span class="hljs-number">500.00</span>),
+(<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, CURDATE(), <span class="hljs-number">3</span>, <span class="hljs-string">'WAITING'</span>, <span class="hljs-number">500.00</span>),
+(<span class="hljs-number">3</span>, <span class="hljs-number">3</span>, CURDATE(), <span class="hljs-number">1</span>, <span class="hljs-string">'WAITING'</span>, <span class="hljs-number">400.00</span>),
+(<span class="hljs-number">4</span>, <span class="hljs-number">2</span>, CURDATE(), <span class="hljs-number">1</span>, <span class="hljs-string">'CANCELLED'</span>, <span class="hljs-number">600.00</span>);
+
+<span class="hljs-keyword">INSERT</span> <span class="hljs-keyword">INTO</span> users <span class="hljs-keyword">VALUES</span> (<span class="hljs-string">'reception'</span>, <span class="hljs-string">'care@123'</span>, <span class="hljs-string">'Anitha (Reception)'</span>);</code></pre>
+<h3>The screen queries (each becomes Java on Day 6)</h3>
+<div class="tw"><table>
+ <tbody><tr><th>Screen</th><th>Query</th><th>Day 6 method</th></tr>
+ <tr><td>Queue</td><td>today + doctor + WAITING, JOIN patients, ORDER BY token_no</td><td><code>AppointmentDao.findToday()</code></td></tr>
+ <tr><td>Book</td><td><code>SELECT COALESCE(MAX(token_no),0)+1 ...</code> then INSERT</td><td><code>AppointmentDao.book()</code></td></tr>
+ <tr><td>Search</td><td><code>WHERE name LIKE '%ra%' OR phone LIKE '98%'</code></td><td><code>PatientDao.search()</code></td></tr>
+ <tr><td>Report</td><td>LEFT JOIN doctors/appointments, GROUP BY doctor, SUM(fee)</td><td><code>AppointmentDao.dailyReport()</code></td></tr>
+</tbody></table></div>
+<div class="proj">
+ <h3>Done when</h3>
+ <ul class="check">
+  <li><code>SELECT COUNT(*) FROM patients;</code> returns 6 and the JOIN query shows today's queue with names.</li>
+  <li>Inserting a second patient with phone 9848022338 fails with "Duplicate entry".</li>
+  <li>book.html blocks "98480" and accepts "9000012345".</li>
+ </ul>
+ <p><b>Interview line:</b> "I designed three tables with foreign keys and two business rules enforced by the database: one registration per phone and one token number per doctor per day."</p>
+</div>
+
+
+</div></section></main></body></html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Day 8 · Project day and interview preparation</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trainer's manual. IDEA: one real project, built day by day.
+   COLOUR: stone ground, black ink, brick accent; each concept block has its own colour so the eye learns the layout. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5750,#a39c93);
+--line:light-dark(#cfc9c1,#38332e);--soft:light-dark(#f3f1ed,#1c1917);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1d16);
+--code:light-dark(#f6f4f1,#14120f);--codeink:light-dark(#22201c,#e6e1da);--ok:light-dark(#2d6a3e,#7fd197);--okbg:light-dark(#e6f2e8,#16261b);
+--blue:light-dark(#1f4f8f,#86b6ff);--bluebg:light-dark(#e7eef8,#17202d);--amber:light-dark(#8a5a00,#f2c46e);--amberbg:light-dark(#fbf1dc,#2b2213);
+--teal:light-dark(#0f5e6e,#6fd0c2);--tealbg:light-dark(#e3f1f2,#132628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+a{color:var(--acc);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:light-dark(#141210,#0c0b0a);color:#ece8e2}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;white-space:nowrap;color:inherit}
+.brand b{display:grid;place-items:center;width:34px;height:34px;background:var(--acc);color:#fff;border-radius:6px;font-size:15px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7;line-height:1.1}
+.search{position:relative;flex:1;max-width:520px;margin-inline:auto}
+.search input{width:100%;height:42px;border-radius:8px;border:1px solid #4a4540;background:#25221f;color:#ece8e2;padding:0 14px 0 38px;font:inherit;font-size:16px}
+.search input::placeholder{color:#a39c93}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.7}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0/.25);max-height:min(70vh,560px);overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--accbg)}
+.results b{display:block;font-size:14.5px}.results small{display:block;color:var(--mute);font-size:13px}
+.results mark{background:none;color:var(--acc);font-weight:700}
+.results p{margin:0;padding:14px;color:var(--mute)}
+.ib{display:grid;place-items:center;min-width:44px;height:44px;border-radius:8px;border:1px solid #4a4540;background:none;color:#ece8e2;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.menu{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);font-size:15px}
+.side a{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.side a i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.side a:hover{background:var(--panel)}
+.side a.cur{background:var(--ink);color:var(--bg)}.side a.cur i{color:var(--bg)}
+.side a.fin>span::after{content:" ✓";color:var(--ok);font-weight:700}
+.side .sub{display:none;margin:0 0 6px 32px;border-left:2px solid var(--line)}
+.side .sub.open{display:block}
+.side .sub a{font-size:13.5px;padding:4px 10px;color:var(--mute)}
+.side .sub a:hover{color:var(--ink)}
+.side .sub a.on{color:var(--acc);font-weight:600}
+.sg{margin:18px 10px 6px;font-size:13px;font-weight:700;color:var(--acc)}
+.prog{margin:4px 10px 10px;font-size:13.5px;color:var(--mute)}
+.prog div{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+main{padding:0 max(3vw,18px) 90px;min-height:80vh}
+.view[hidden]{display:none}
+.page{max-width:920px}
+
+/* headings */
+.hero{padding:42px 0 14px}
+.kick{margin:0 0 6px;font-weight:700;color:var(--acc);font-size:15px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:66ch;margin:0 0 18px}
+.lede b{color:var(--ink)}
+h2{font-size:clamp(25px,2.8vw,32px);line-height:1.15;margin:0 0 10px}
+h3{font-size:20px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:74ch}
+ul,ol{padding-left:24px}li{margin:5px 0}li::marker{color:var(--acc);font-weight:700}
+:not(pre)>code{font-size:.86em;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.part{margin:56px 0 0;padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part small{font-size:15px;font-weight:500;opacity:.75}
+.meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 22px;padding:0;list-style:none;font-size:15px}
+.meta li b{display:block;font-size:clamp(24px,3vw,32px);line-height:1;color:var(--acc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.done{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:700}
+.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dayhead{padding:38px 0 20px;border-bottom:2px solid var(--ink)}
+.goal{font-size:19px;max-width:66ch;margin:0 0 14px}
+.outcomes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:16px 0}
+.outcomes b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.outcomes ul{margin:4px 0}
+
+/* concept layout (approved v3 format) */
+.concept{margin:56px 0 0;padding-top:24px;border-top:3px solid var(--ink)}
+.cnum{display:inline-block;font-weight:800;font-size:14px;color:#fff;background:var(--acc);border-radius:5px;padding:2px 9px;margin-bottom:10px}
+.oneline{font-size:20px;line-height:1.45;font-weight:600;max-width:62ch;margin:4px 0 14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{margin:0}
+.steps a{display:inline-block;font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink)}
+.steps a:hover{border-color:var(--acc);color:var(--acc)}
+.blk{margin:24px 0 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:12.5px;color:#fff;letter-spacing:0}
+.t1 .tag{color:var(--ink)}.t1 .tag i{background:var(--ink);color:var(--bg)}
+.t2 .tag{color:var(--blue)}.t2 .tag i{background:var(--blue)}
+.t3 .tag{color:var(--acc)}.t3 .tag i{background:var(--acc)}
+.t4 .tag{color:var(--ok)}.t4 .tag i{background:var(--ok)}
+.t5 .tag{color:var(--amber)}.t5 .tag i{background:var(--amber)}
+.t6 .tag{color:var(--blue)}.t6 .tag i{background:var(--blue)}
+.t0 .tag{color:var(--teal)}.t0 .tag i{background:var(--teal)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:6px 20px 10px}
+.story>p,.story li{max-width:70ch}
+.ask{margin:16px 0;padding:14px 18px;border-radius:10px;background:var(--tealbg);font-size:18px;font-weight:700;line-height:1.45}
+.ask span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.flow{list-style:none;margin:16px 0;padding:0;display:grid;gap:0;max-width:640px;counter-reset:fl}
+.flow li{position:relative;margin:0;padding:8px 14px 8px 48px;background:var(--soft);border:1px solid var(--line);border-radius:10px;counter-increment:fl}
+.flow li::before{content:counter(fl);position:absolute;left:12px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px}
+.flow li+li{margin-top:26px}
+.flow li+li::after{content:"↓";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-weight:800;color:var(--teal);font-size:18px;line-height:24px}
+.mm{margin:16px 0;padding:14px 18px;border-radius:10px;border:2px dashed var(--teal);background:var(--tealbg)}
+.mm>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.mm p{margin:0;font-weight:600;font-size:16.5px}
+.without{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--amberbg);border:1px solid var(--line)}
+.without>b,.where>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.without>b{color:var(--amber)}
+.where{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.where>b{color:var(--ok)}
+.without ul,.where ul{margin:4px 0;padding-left:20px}
+.dl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.dl:hover{border-color:var(--teal);color:var(--teal)}
+.dl{text-align:left}.dl svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cdl{float:right;margin:-4px 0 6px 10px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.dlgrid .dl{justify-content:flex-start;padding:10px 12px}
+.say{margin:14px 0;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ink)}
+.say>b:first-child{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.say p{margin:6px 0}
+.syn{background:var(--bluebg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.syn pre{background:var(--panel)}
+.syn dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15.5px;margin:12px 0 0}
+.syn dt{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;color:var(--blue)}
+.syn dd{margin:0}
+.real{background:var(--okbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.real>p:first-child{margin-top:0}.real>:last-child{margin-bottom:0}
+.mist{display:grid;gap:12px}
+.mi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mi>b:first-child{display:block;margin-bottom:4px}
+.mi p{margin:6px 0}
+.mi pre{margin:8px 0;font-size:13px}
+.fix{color:var(--ok);font-weight:600}
+.iq{display:grid;gap:10px}
+.iq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.iq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;gap:10px}
+.iq summary::-webkit-details-marker{display:none}
+.iq summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-weight:800;color:var(--acc);margin-top:2px}
+.iq details[open] summary::before{content:"–"}
+.iq .ans{padding:10px 14px;border-radius:8px;background:var(--bluebg);margin:0 0 12px 32px}
+.iq .ans>p:first-child{margin-top:0}.iq .ans>:last-child{margin-bottom:0}
+.iq .ans::before{content:"Say: ";font-weight:700;color:var(--blue)}
+
+/* code */
+pre{background:var(--code);color:var(--codeink);border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;overflow-x:auto;font-size:14px;line-height:1.6;tab-size:4;margin:0}
+pre.ln{display:flex;padding-left:0}
+pre.ln .g{flex:none;position:sticky;left:0;padding:0 12px 0 14px;margin-right:14px;text-align:right;color:var(--mute);opacity:.75;border-right:1px solid var(--line);background:var(--code);user-select:none;white-space:pre}
+pre.ln code{flex:1;white-space:pre}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.file b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.cp{min-height:32px;padding:0 12px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none}
+.cp:hover{border-color:var(--ink)}
+pre.out{border-left-color:var(--ok);background:var(--okbg)}
+pre.err{border-left-color:var(--acc);background:var(--accbg)}
+pre.out .in{color:var(--blue);font-weight:700}
+.olab{display:block;font-size:12.5px;font-weight:700;color:var(--ok);margin:10px 0 4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.dg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:600px;height:auto}
+.dg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.dg .hi{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.dg .gr{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}
+.dg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.5}
+.dg .am{fill:var(--amberbg);stroke:var(--amber);stroke-width:1.5}
+.dg text{fill:var(--ink);font:600 14px "Schibsted Grotesk",sans-serif}
+.dg text.m{font:13px "JetBrains Mono",monospace}
+.dg text.s{font-weight:400;font-size:12.5px;fill:var(--mute)}
+.dg .ar{stroke:var(--acc);stroke-width:2.2;fill:none;marker-end:url(#ah)}
+.dg .ar2{stroke:var(--mute);stroke-width:1.8;fill:none;marker-end:url(#ah2);stroke-dasharray:5 4}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.shots .shot{margin:0}
+
+/* lab + project */
+.lab{display:grid;gap:14px;counter-reset:task}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;counter-increment:task}
+.task>h4{margin:0 0 6px;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.task>h4::before{content:"Task " counter(task);font-size:12.5px;font-weight:800;color:#fff;background:var(--amber);border-radius:5px;padding:2px 8px;flex:none}
+.task .uses{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+.task details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.task summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.task details.think summary{color:var(--teal)}
+h3.wsec{margin:42px 0 12px;padding:10px 16px;border-radius:10px;background:var(--soft);border-left:5px solid var(--teal);font-size:21px}
+.task .hint{font-size:15px;color:var(--mute)}
+.proj{border:2px solid var(--teal);border-radius:14px;padding:18px 20px;background:var(--tealbg);margin:14px 0}
+.proj>h3:first-child{margin-top:0;color:var(--teal)}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--teal);font-weight:700}
+.steplist{counter-reset:s;list-style:none;padding:0}
+.steplist>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steplist>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sched td:first-child{white-space:nowrap;font-weight:700}
+.daycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);position:relative}
+.dc:hover{border-color:var(--ink)}
+.dc .n{font-weight:800;font-size:13px;color:var(--acc)}
+.dc strong{font-size:18px;line-height:1.25}
+.dc span{font-size:14px;color:var(--mute)}
+.dc em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--teal);margin-top:auto}
+.dc.fin::after{content:"Done ✓";position:absolute;right:14px;top:14px;font-size:13px;font-weight:700;color:var(--ok)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:56px}
+.pn a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:700;color:var(--ink)}
+.pn a:hover{border-color:var(--acc)}
+.pn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pn .next{text-align:right}
+.note{padding:12px 16px;border:1px dashed var(--acc);border-radius:10px;background:var(--accbg);font-size:15.5px;margin:14px 0}
+.top{position:fixed;right:18px;bottom:18px;z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.top.on{opacity:.9;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);margin-top:60px;padding-top:16px;color:var(--mute);font-size:14px}
+
+.hljs-keyword,.hljs-built_in,.hljs-type{color:light-dark(#a3271a,#ff8a70);font-weight:600}
+.hljs-string,.hljs-regexp{color:light-dark(#2f6b2f,#9ad28e)}
+.hljs-comment,.hljs-quote{color:light-dark(#7d766d,#8d867c);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#8a4b00,#f2b35e)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-meta,.hljs-doctag{color:light-dark(#8b2f8b,#e39be3)}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:light-dark(#a3271a,#ff8a70)}
+.hljs-attr,.hljs-attribute,.hljs-selector-class,.hljs-selector-id,.hljs-property{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-params,.hljs-variable{color:inherit}
+
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;z-index:25;top:64px;left:0;width:min(320px,86vw);background:var(--bg);transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgb(0 0 0/.3)}
+ .side.open{transform:none}
+ .menu{display:grid}
+ .brand span{display:none}
+}
+@media (max-width:600px){
+ body{font-size:16px}.bar{gap:8px}
+ pre{font-size:13px}.oneline{font-size:18px}
+ .syn dl{grid-template-columns:1fr}.syn dd{margin-bottom:6px}
+ .pn{grid-template-columns:1fr}.pn .next{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,.side,.pn,.cp,.done,.top,.dl,.dlrow{display:none!important}.shell{display:block}pre{white-space:pre-wrap}}
+
+.sx{max-width:940px;margin:0 auto;padding:28px max(4vw,16px) 60px}.sxhead{border-bottom:3px solid var(--ink);padding-bottom:14px;margin-bottom:10px}
+.sxhead small{display:block;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:13px}.sxhead h1{margin:4px 0 0;font-size:30px;line-height:1.2}
+.cdl{display:none}@media print{body{background:#fff}.brk{break-before:page}.concept{break-inside:auto}pre{white-space:pre-wrap}details{display:block}details>*{display:block}}</style>
+</head><body><main class="sx"><header class="sxhead"><small>Java Full Stack · CareClinic · student notes</small><h1>Day 8 · Project day and interview preparation</h1></header><section class="sxpart"><div class="page"><header class="dayhead">
+ <p class="kick">Day 8 of 8 · Hands-on project</p>
+ <h1>Project day: finish, demo, and explain CareClinic like an engineer</h1>
+ <p class="goal">No new theory today. Students finish and polish CareClinic, add one feature of their own, present a 5-minute demo, and practise explaining the project and answering interview questions about it. A project you can explain clearly is worth more in the interview than a bigger one you can't.</p>
+ <div class="outcomes"><b>By the end of today, every student can</b><ul>
+  <li>Run both applications together and demo the full flow without help.</li>
+  <li>Explain the problem, the solution, the architecture and one technical challenge in 2 minutes.</li>
+  <li>Answer the common project questions and the top Java/SQL/web questions from Days 1–7.</li>
+ </ul></div>
+ 
+ 
+</header>
+
+<h2 class="part">Part A · Run everything together <small>integration checklist</small></h2>
+<ol class="steplist">
+ <li><b>Database:</b> MySQL running. For a clean demo, run <code>schema.sql</code> + <code>seed.sql</code> (Day 3) again.</li>
+ <li><b>JSP app:</b> Eclipse → Servers → Tomcat v10.1 → start; open <code>http://localhost:8080/careclinic/login</code>; log in as reception / care@123.</li>
+ <li><b>API:</b> run <code>CareclinicApiApplication</code>; open <code>http://localhost:8081/api/doctors</code>.</li>
+ <li><b>Status page:</b> open <code>http://localhost:8081/status.html</code>, choose Dr. Lakshmi, token 3.</li>
+ <li><b>Flow:</b> register a new patient → book with Dr. Lakshmi → slip → queue → call next → watch status.html update → report.</li>
+</ol>
+<div class="tw"><table>
+ <tbody><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr>
+ <tr><td>Login page without styles</td><td>Filter blocks <code>/css/</code>, or wrong path</td><td>Check AuthFilter's public paths and <code>${pageContext.request.contextPath}</code></td></tr>
+ <tr><td>JSP shows <code>&lt;c:forEach&gt;</code> as text</td><td>JSTL jars missing / wrong URI</td><td>Both jars in WEB-INF/lib; <code>uri="jakarta.tags.core"</code></td></tr>
+ <tr><td>"Database problem, please try again"</td><td>DBUtil password/URL wrong or MySQL stopped</td><td>Check the Tomcat Console for the stack trace</td></tr>
+ <tr><td>Booking works in JSP app but not visible in API</td><td>API points to another database</td><td>Same URL in application.properties and DBUtil</td></tr>
+ <tr><td>status.html says token not found</td><td>Token is from another day or doctor</td><td>Book a token today first</td></tr>
+ <tr><td>Port 8080 / 8081 in use</td><td>Old run still alive</td><td>Stop it in Eclipse (red square) or change the port</td></tr>
+</tbody></table></div>
+
+<h2 class="part">Part B · Add one feature of your own <small>choose one, ~1.5 h</small></h2>
+<p>Every student (or team) adds one feature. This gives them something personal to talk about: "I designed and added X".</p>
+<div class="tw"><table>
+ <tbody><tr><th>Feature</th><th>Touches</th><th>Level</th></tr>
+ <tr><td>Cancel a token through the API: <code>PATCH /api/appointments/{id}/cancel</code></td><td>Controller, service, entity setter</td><td>Easy</td></tr>
+ <tr><td>Doctor filter on the report: report for any date (<code>?date=2026-12-05</code>)</td><td>ReportServlet, AppointmentDao, report.jsp</td><td>Easy</td></tr>
+ <tr><td>"Visited" count and last visit date on patient search results</td><td>SQL JOIN + GROUP BY, PatientDao, patients.jsp</td><td>Medium</td></tr>
+ <tr><td>Doctor login: a doctor sees only their own queue</td><td>users table role column, session, filter</td><td>Medium</td></tr>
+ <tr><td>Store passwords as BCrypt hashes</td><td>jBCrypt jar or Spring Security's encoder, UserDao</td><td>Medium</td></tr>
+ <tr><td>Online booking page using <code>POST /api/appointments</code> with fetch()</td><td>HTML + JavaScript + API</td><td>Medium</td></tr>
+ <tr><td>Doctor's "average consultation time" from timestamps, used for the wait estimate</td><td>New column, SQL AVG, TokenService</td><td>Hard</td></tr>
+</tbody></table></div>
+
+<h2 class="part">Part C · The 5-minute demo <small>script for every team</small></h2>
+<ol class="steplist">
+ <li><b>Problem (30 s):</b> "In small clinics, patients wait 2–3 hours without knowing their turn, tokens are written on paper, and the owner has no daily numbers."</li>
+ <li><b>Solution (30 s):</b> "CareClinic: a token and appointment system for the reception, and a live status page for patients."</li>
+ <li><b>Live flow (2.5 min):</b> login → register → book (show slip with senior discount) → queue → call next → status.html updates on the phone → report.</li>
+ <li><b>Architecture (1 min):</b> show the diagram on the Project page: JSP/Servlet app and Spring Boot API sharing one MySQL database; MVC + service + DAO layers.</li>
+ <li><b>One challenge (30 s):</b> "Two receptionists booking at the same moment could get the same token, so booking runs in a transaction and the database has a UNIQUE constraint on doctor, date and token."</li>
+</ol>
+
+<h2 class="part">Part D · Explaining the project in an interview</h2>
+<h3>The 60-second answer to "Tell me about your project"</h3>
+<div class="say"><b>Think of it like this</b><p>"I built CareClinic, a clinic token and appointment system. The problem is that patients in small clinics wait for hours without knowing their turn, and everything is on paper. The receptionist logs in, registers patients, books tokens with any doctor, and manages a live queue; the owner gets a daily report. Patients get a page that shows 'now serving', how many people are ahead and the estimated wait.</p><p>Technically, the reception app is Java Servlets and JSP with JSTL in an MVC structure, with a service layer and JDBC DAOs on MySQL. The patient side is a Spring Boot REST API with Spring Data JPA on the same database, and a JavaScript page that calls it every 15 seconds. I built it step by step: first a console version with arrays, then OOP with collections, then the web layer, then MySQL, then the API."</p></div>
+<h3>Questions interviewers ask about a project, with good answers</h3>
+<div class="iq">
+ <details open=""><summary>Why did you choose this project?</summary><div class="ans"><p>It solves a problem I've seen in real clinics, and it covers everything a full stack developer does: database design, business rules, web screens, login and an API. It's also close to the healthcare software domain.</p></div></details>
+ <details open=""><summary>Draw/explain the architecture.</summary><div class="ans"><p>Browser → Tomcat → servlets (controllers) → ClinicService (rules) → DAOs (JDBC) → MySQL, with JSPs as views and a filter for login. Separately, Spring Boot: controller → service → JPA repositories → the same MySQL. Both are layered so each part has one job.</p></div></details>
+ <details open=""><summary>What were the tables and relationships?</summary><div class="ans"><p>doctors, patients, appointments and users. appointments has foreign keys to patients and doctors (one-to-many each), a UNIQUE phone on patients, and UNIQUE (doctor_id, visit_date, token_no) on appointments.</p></div></details>
+ <details open=""><summary>How do you generate token numbers? What if two people book at once?</summary><div class="ans"><p>Next token = max token for that doctor today + 1, read with SELECT ... FOR UPDATE inside a transaction, then inserted in the same transaction. The UNIQUE constraint is the final guarantee. In Spring it's @Transactional.</p></div></details>
+ <details open=""><summary>How is security handled?</summary><div class="ans"><p>Login with a session, a filter that protects every page, PreparedStatement everywhere against SQL injection, c:out to escape output against XSS, server-side validation even when JavaScript validates. Improvement: BCrypt password hashing and Spring Security.</p></div></details>
+ <details open=""><summary>What was the most difficult part?</summary><div class="ans"><p>Pick a real one. Good examples: moving from memory to MySQL without rewriting the servlets (solved with the service layer), the token race condition (transaction + constraint), or the "nextInt then nextLine" input bug on Day 1.</p></div></details>
+ <details open=""><summary>Why both JSP and Spring Boot?</summary><div class="ans"><p>The training covered both, and they serve different users: the JSP app is a server-rendered internal tool for staff; the Spring Boot API serves JSON for patients' phones and could serve a mobile app. It shows I understand both server-rendered pages and REST APIs.</p></div></details>
+ <details open=""><summary>How would you improve it / deploy it?</summary><div class="ans"><p>Password hashing and roles, SMS integration through a provider's API, pagination for patient search, unit tests with JUnit, and deployment: the WAR on a Tomcat server and the Spring Boot jar as a service, with MySQL on a managed database and the password in environment variables.</p></div></details>
+ <details open=""><summary>How did you test it?</summary><div class="ans"><p>Manual test cases for each rule (invalid phone, duplicate booking, full doctor, senior discount), checking the database in Workbench after each action, and Postman collections with success and failure cases for every API endpoint.</p></div></details>
+</div>
+
+<h2 class="part">Part E · Mock interviews and rapid revision</h2>
+<p><b>Mock interview in pairs (20 min each, then swap):</b> 5 min "tell me about yourself + your project", 10 min technical (interviewer picks questions from the Interview blocks of any day), 5 min feedback using the checklist below.</p>
+<div class="tw"><table>
+ <tbody><tr><th>Feedback checklist</th><th>✓ / ✗</th></tr>
+ <tr><td>Answered "what" in one sentence before details</td><td></td></tr>
+ <tr><td>Gave an example from the project</td><td></td></tr>
+ <tr><td>Used correct terms (encapsulation, foreign key, session…)</td><td></td></tr>
+ <tr><td>Said "I'm not sure, but I think…" instead of guessing silently</td><td></td></tr>
+ <tr><td>Could write a small program on paper (reverse a string, second largest, a JOIN query)</td><td></td></tr>
+</tbody></table></div>
+<h3>Rapid revision: where to find each topic's interview questions</h3>
+<div class="tw"><table>
+ <tbody><tr><th>Area</th><th>Go to</th><th>Must-know questions</th></tr>
+ <tr><td>Java basics</td><td><span>Day 1</span></td><td>JDK/JRE/JVM, data types, casting outputs, String immutability, == vs equals, overloading, pass-by-value</td></tr>
+ <tr><td>OOP + collections</td><td><span>Day 2</span></td><td>4 pillars with examples, abstract class vs interface, checked vs unchecked, HashMap internals, ArrayList vs LinkedList</td></tr>
+ <tr><td>SQL</td><td><span>Day 3</span></td><td>Keys, DELETE/TRUNCATE/DROP, WHERE vs HAVING, joins, second highest value</td></tr>
+ <tr><td>Front end</td><td><span>Day 3</span></td><td>GET vs POST, DOM, client vs server validation, == vs ===</td></tr>
+ <tr><td>Servlets</td><td><span>Day 4</span></td><td>Lifecycle, doGet vs doPost, forward vs redirect, PRG, thread safety</td></tr>
+ <tr><td>JSP</td><td><span>Day 5</span></td><td>JSP vs servlet, EL/JSTL, MVC, session vs cookie, filters</td></tr>
+ <tr><td>JDBC</td><td><span>Day 6</span></td><td>Steps, Statement vs PreparedStatement, SQL injection, DAO, transactions/ACID</td></tr>
+ <tr><td>Spring Boot</td><td><span>Day 7</span></td><td>Spring vs Boot, DI, @RestController, REST methods/status codes, JPA, repositories, @Transactional</td></tr>
+</tbody></table></div>
+<p class="note">Campus drives usually have an online test (aptitude + programming/MCQ), one or two technical interviews and an HR round; the exact pattern varies by company and year, so confirm the format with the TPO. For the technical rounds, the project explanation above plus the Interview blocks of each day cover the common ground.</p>
+
+
+</div></section></main></body></html>

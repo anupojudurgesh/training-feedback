@@ -1,0 +1,612 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Setup &amp; installation</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact trainer's manual. IDEA: one real project, built day by day.
+   COLOUR: stone ground, black ink, brick accent; each concept block has its own colour so the eye learns the layout. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#ece8e2);--mute:light-dark(#5d5750,#a39c93);
+--line:light-dark(#cfc9c1,#38332e);--soft:light-dark(#f3f1ed,#1c1917);--acc:light-dark(#c8371e,#ff6a4d);--accbg:light-dark(#fbe9e5,#3a1d16);
+--code:light-dark(#f6f4f1,#14120f);--codeink:light-dark(#22201c,#e6e1da);--ok:light-dark(#2d6a3e,#7fd197);--okbg:light-dark(#e6f2e8,#16261b);
+--blue:light-dark(#1f4f8f,#86b6ff);--bluebg:light-dark(#e7eef8,#17202d);--amber:light-dark(#8a5a00,#f2c46e);--amberbg:light-dark(#fbf1dc,#2b2213);
+--teal:light-dark(#0f5e6e,#6fd0c2);--tealbg:light-dark(#e3f1f2,#132628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+code,pre,kbd{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+a{color:var(--acc);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;color:inherit}
+img{max-width:100%}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px max(2vw,14px);background:light-dark(#141210,#0c0b0a);color:#ece8e2}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:17px;white-space:nowrap;color:inherit}
+.brand b{display:grid;place-items:center;width:34px;height:34px;background:var(--acc);color:#fff;border-radius:6px;font-size:15px}
+.brand small{display:block;font-weight:500;font-size:12px;opacity:.7;line-height:1.1}
+.search{position:relative;flex:1;max-width:520px;margin-inline:auto}
+.search input{width:100%;height:42px;border-radius:8px;border:1px solid #4a4540;background:#25221f;color:#ece8e2;padding:0 14px 0 38px;font:inherit;font-size:16px}
+.search input::placeholder{color:#a39c93}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;opacity:.7}
+.results{position:absolute;left:0;right:0;top:48px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0/.25);max-height:min(70vh,560px);overflow:auto;display:none}
+.results.on{display:block}
+.results button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer}
+.results button:hover,.results button.sel{background:var(--accbg)}
+.results b{display:block;font-size:14.5px}.results small{display:block;color:var(--mute);font-size:13px}
+.results mark{background:none;color:var(--acc);font-weight:700}
+.results p{margin:0;padding:14px;color:var(--mute)}
+.ib{display:grid;place-items:center;min-width:44px;height:44px;border-radius:8px;border:1px solid #4a4540;background:none;color:#ece8e2;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.menu{display:none}
+
+/* shell */
+.shell{display:grid;grid-template-columns:290px minmax(0,1fr);max-width:1500px;margin:0 auto}
+.side{position:sticky;top:64px;height:calc(100vh - 64px);overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);font-size:15px}
+.side a{display:flex;gap:10px;align-items:baseline;padding:6px 10px;border-radius:7px;text-decoration:none;color:var(--ink);line-height:1.3}
+.side a i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);min-width:22px}
+.side a:hover{background:var(--panel)}
+.side a.cur{background:var(--ink);color:var(--bg)}.side a.cur i{color:var(--bg)}
+.side a.fin>span::after{content:" ✓";color:var(--ok);font-weight:700}
+.side .sub{display:none;margin:0 0 6px 32px;border-left:2px solid var(--line)}
+.side .sub.open{display:block}
+.side .sub a{font-size:13.5px;padding:4px 10px;color:var(--mute)}
+.side .sub a:hover{color:var(--ink)}
+.side .sub a.on{color:var(--acc);font-weight:600}
+.sg{margin:18px 10px 6px;font-size:13px;font-weight:700;color:var(--acc)}
+.prog{margin:4px 10px 10px;font-size:13.5px;color:var(--mute)}
+.prog div{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.prog div i{display:block;height:100%;width:0;background:var(--ok);transition:width .4s}
+main{padding:0 max(3vw,18px) 90px;min-height:80vh}
+.view[hidden]{display:none}
+.page{max-width:920px}
+
+/* headings */
+.hero{padding:42px 0 14px}
+.kick{margin:0 0 6px;font-weight:700;color:var(--acc);font-size:15px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.lede{font-size:clamp(17px,1.6vw,19px);color:var(--mute);max-width:66ch;margin:0 0 18px}
+.lede b{color:var(--ink)}
+h2{font-size:clamp(25px,2.8vw,32px);line-height:1.15;margin:0 0 10px}
+h3{font-size:20px;line-height:1.3;margin:26px 0 8px}
+p,li{max-width:74ch}
+ul,ol{padding-left:24px}li{margin:5px 0}li::marker{color:var(--acc);font-weight:700}
+:not(pre)>code{font-size:.86em;padding:1px 6px;border-radius:4px;background:var(--panel);border:1px solid var(--line);overflow-wrap:anywhere}
+.part{margin:56px 0 0;padding:16px 20px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.part small{font-size:15px;font-weight:500;opacity:.75}
+.meta{display:flex;flex-wrap:wrap;gap:10px 26px;margin:0 0 22px;padding:0;list-style:none;font-size:15px}
+.meta li b{display:block;font-size:clamp(24px,3vw,32px);line-height:1;color:var(--acc)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 18px;border-radius:8px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none;border:0;cursor:pointer}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.done{min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:none;cursor:pointer;font-weight:700}
+.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.dayhead{padding:38px 0 20px;border-bottom:2px solid var(--ink)}
+.goal{font-size:19px;max-width:66ch;margin:0 0 14px}
+.outcomes{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:16px 0}
+.outcomes b{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.outcomes ul{margin:4px 0}
+
+/* concept layout (approved v3 format) */
+.concept{margin:56px 0 0;padding-top:24px;border-top:3px solid var(--ink)}
+.cnum{display:inline-block;font-weight:800;font-size:14px;color:#fff;background:var(--acc);border-radius:5px;padding:2px 9px;margin-bottom:10px}
+.oneline{font-size:20px;line-height:1.45;font-weight:600;max-width:62ch;margin:4px 0 14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px;padding:0;list-style:none}
+.steps li{margin:0}
+.steps a{display:inline-block;font-size:13.5px;font-weight:600;padding:4px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink)}
+.steps a:hover{border-color:var(--acc);color:var(--acc)}
+.blk{margin:24px 0 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin:0 0 8px}
+.tag i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:12.5px;color:#fff;letter-spacing:0}
+.t1 .tag{color:var(--ink)}.t1 .tag i{background:var(--ink);color:var(--bg)}
+.t2 .tag{color:var(--blue)}.t2 .tag i{background:var(--blue)}
+.t3 .tag{color:var(--acc)}.t3 .tag i{background:var(--acc)}
+.t4 .tag{color:var(--ok)}.t4 .tag i{background:var(--ok)}
+.t5 .tag{color:var(--amber)}.t5 .tag i{background:var(--amber)}
+.t6 .tag{color:var(--blue)}.t6 .tag i{background:var(--blue)}
+.t0 .tag{color:var(--teal)}.t0 .tag i{background:var(--teal)}
+.story{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:6px 20px 10px}
+.story>p,.story li{max-width:70ch}
+.ask{margin:16px 0;padding:14px 18px;border-radius:10px;background:var(--tealbg);font-size:18px;font-weight:700;line-height:1.45}
+.ask span{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.flow{list-style:none;margin:16px 0;padding:0;display:grid;gap:0;max-width:640px;counter-reset:fl}
+.flow li{position:relative;margin:0;padding:8px 14px 8px 48px;background:var(--soft);border:1px solid var(--line);border-radius:10px;counter-increment:fl}
+.flow li::before{content:counter(fl);position:absolute;left:12px;top:8px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px}
+.flow li+li{margin-top:26px}
+.flow li+li::after{content:"↓";position:absolute;left:50%;top:-25px;transform:translateX(-50%);font-weight:800;color:var(--teal);font-size:18px;line-height:24px}
+.mm{margin:16px 0;padding:14px 18px;border-radius:10px;border:2px dashed var(--teal);background:var(--tealbg)}
+.mm>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);margin-bottom:4px}
+.mm p{margin:0;font-weight:600;font-size:16.5px}
+.without{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--amberbg);border:1px solid var(--line)}
+.without>b,.where>b{display:block;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.without>b{color:var(--amber)}
+.where{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--okbg);border:1px solid var(--line)}
+.where>b{color:var(--ok)}
+.without ul,.where ul{margin:4px 0;padding-left:20px}
+.dl{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.dl:hover{border-color:var(--teal);color:var(--teal)}
+.dl{text-align:left}.dl svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dlrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.cdl{float:right;margin:-4px 0 6px 10px}
+.dlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:14px 0}
+.dlgrid .dl{justify-content:flex-start;padding:10px 12px}
+.say{margin:14px 0;padding:14px 18px;border-radius:10px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--ink)}
+.say>b:first-child{display:block;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.say p{margin:6px 0}
+.syn{background:var(--bluebg);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.syn pre{background:var(--panel)}
+.syn dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15.5px;margin:12px 0 0}
+.syn dt{font-family:"JetBrains Mono",monospace;font-size:14px;font-weight:600;color:var(--blue)}
+.syn dd{margin:0}
+.real{background:var(--okbg);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.real>p:first-child{margin-top:0}.real>:last-child{margin-bottom:0}
+.mist{display:grid;gap:12px}
+.mi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.mi>b:first-child{display:block;margin-bottom:4px}
+.mi p{margin:6px 0}
+.mi pre{margin:8px 0;font-size:13px}
+.fix{color:var(--ok);font-weight:600}
+.iq{display:grid;gap:10px}
+.iq details{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+.iq summary{cursor:pointer;padding:12px 0;font-weight:700;list-style:none;display:flex;gap:10px}
+.iq summary::-webkit-details-marker{display:none}
+.iq summary::before{content:"+";display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--soft);border:1px solid var(--line);font-weight:800;color:var(--acc);margin-top:2px}
+.iq details[open] summary::before{content:"–"}
+.iq .ans{padding:10px 14px;border-radius:8px;background:var(--bluebg);margin:0 0 12px 32px}
+.iq .ans>p:first-child{margin-top:0}.iq .ans>:last-child{margin-bottom:0}
+.iq .ans::before{content:"Say: ";font-weight:700;color:var(--blue)}
+
+/* code */
+pre{background:var(--code);color:var(--codeink);border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:8px;padding:14px 18px;overflow-x:auto;font-size:14px;line-height:1.6;tab-size:4;margin:0}
+pre.ln{display:flex;padding-left:0}
+pre.ln .g{flex:none;position:sticky;left:0;padding:0 12px 0 14px;margin-right:14px;text-align:right;color:var(--mute);opacity:.75;border-right:1px solid var(--line);background:var(--code);user-select:none;white-space:pre}
+pre.ln code{flex:1;white-space:pre}
+.file{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;color:var(--mute);margin:14px 0 6px}
+.file b{color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13.5px;overflow-wrap:anywhere}
+.cp{min-height:32px;padding:0 12px;font-size:13px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;flex:none}
+.cp:hover{border-color:var(--ink)}
+pre.out{border-left-color:var(--ok);background:var(--okbg)}
+pre.err{border-left-color:var(--acc);background:var(--accbg)}
+pre.out .in{color:var(--blue);font-weight:700}
+.olab{display:block;font-size:12.5px;font-weight:700;color:var(--ok);margin:10px 0 4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:14px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+.dg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0;overflow-x:auto}
+.dg svg{display:block;width:100%;min-width:600px;height:auto}
+.dg .bx{fill:var(--soft);stroke:var(--line);stroke-width:1.5}
+.dg .hi{fill:var(--accbg);stroke:var(--acc);stroke-width:1.5}
+.dg .gr{fill:var(--okbg);stroke:var(--ok);stroke-width:1.5}
+.dg .bl{fill:var(--bluebg);stroke:var(--blue);stroke-width:1.5}
+.dg .am{fill:var(--amberbg);stroke:var(--amber);stroke-width:1.5}
+.dg text{fill:var(--ink);font:600 14px "Schibsted Grotesk",sans-serif}
+.dg text.m{font:13px "JetBrains Mono",monospace}
+.dg text.s{font-weight:400;font-size:12.5px;fill:var(--mute)}
+.dg .ar{stroke:var(--acc);stroke-width:2.2;fill:none;marker-end:url(#ah)}
+.dg .ar2{stroke:var(--mute);stroke-width:1.8;fill:none;marker-end:url(#ah2);stroke-dasharray:5 4}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.shot{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 14px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.shots .shot{margin:0}
+
+/* lab + project */
+.lab{display:grid;gap:14px;counter-reset:task}
+.task{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;counter-increment:task}
+.task>h4{margin:0 0 6px;font-size:18px;display:flex;gap:10px;align-items:baseline}
+.task>h4::before{content:"Task " counter(task);font-size:12.5px;font-weight:800;color:#fff;background:var(--amber);border-radius:5px;padding:2px 8px;flex:none}
+.task .uses{font-size:13.5px;color:var(--mute);margin:0 0 6px}
+.task details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.task summary{cursor:pointer;font-weight:700;color:var(--acc)}
+.task details.think summary{color:var(--teal)}
+h3.wsec{margin:42px 0 12px;padding:10px 16px;border-radius:10px;background:var(--soft);border-left:5px solid var(--teal);font-size:21px}
+.task .hint{font-size:15px;color:var(--mute)}
+.proj{border:2px solid var(--teal);border-radius:14px;padding:18px 20px;background:var(--tealbg);margin:14px 0}
+.proj>h3:first-child{margin-top:0;color:var(--teal)}
+.check{list-style:none;padding-left:0}
+.check li::before{content:"☐ ";color:var(--teal);font-weight:700}
+.steplist{counter-reset:s;list-style:none;padding:0}
+.steplist>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steplist>li::before{content:counter(s);position:absolute;left:0;top:1px;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sched td:first-child{white-space:nowrap;font-weight:700}
+.daycards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.dc{display:flex;flex-direction:column;gap:6px;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);position:relative}
+.dc:hover{border-color:var(--ink)}
+.dc .n{font-weight:800;font-size:13px;color:var(--acc)}
+.dc strong{font-size:18px;line-height:1.25}
+.dc span{font-size:14px;color:var(--mute)}
+.dc em{font-style:normal;font-size:13.5px;font-weight:600;color:var(--teal);margin-top:auto}
+.dc.fin::after{content:"Done ✓";position:absolute;right:14px;top:14px;font-size:13px;font-weight:700;color:var(--ok)}
+.pn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:56px}
+.pn a{display:block;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-decoration:none;font-weight:700;color:var(--ink)}
+.pn a:hover{border-color:var(--acc)}
+.pn small{display:block;font-weight:500;color:var(--mute);font-size:13px}
+.pn .next{text-align:right}
+.note{padding:12px 16px;border:1px dashed var(--acc);border-radius:10px;background:var(--accbg);font-size:15.5px;margin:14px 0}
+.top{position:fixed;right:18px;bottom:18px;z-index:20;width:46px;height:46px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.top.on{opacity:.9;pointer-events:auto}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.on{opacity:1}
+.foot{border-top:1px solid var(--line);margin-top:60px;padding-top:16px;color:var(--mute);font-size:14px}
+
+.hljs-keyword,.hljs-built_in,.hljs-type{color:light-dark(#a3271a,#ff8a70);font-weight:600}
+.hljs-string,.hljs-regexp{color:light-dark(#2f6b2f,#9ad28e)}
+.hljs-comment,.hljs-quote{color:light-dark(#7d766d,#8d867c);font-style:italic}
+.hljs-number,.hljs-literal{color:light-dark(#8a4b00,#f2b35e)}
+.hljs-title,.hljs-title.function_,.hljs-title.class_,.hljs-section{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-meta,.hljs-doctag{color:light-dark(#8b2f8b,#e39be3)}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:light-dark(#a3271a,#ff8a70)}
+.hljs-attr,.hljs-attribute,.hljs-selector-class,.hljs-selector-id,.hljs-property{color:light-dark(#1f4f8f,#86b6ff)}
+.hljs-params,.hljs-variable{color:inherit}
+
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;z-index:25;top:64px;left:0;width:min(320px,86vw);background:var(--bg);transform:translateX(-105%);transition:transform .25s;box-shadow:0 0 40px rgb(0 0 0/.3)}
+ .side.open{transform:none}
+ .menu{display:grid}
+ .brand span{display:none}
+}
+@media (max-width:600px){
+ body{font-size:16px}.bar{gap:8px}
+ pre{font-size:13px}.oneline{font-size:18px}
+ .syn dl{grid-template-columns:1fr}.syn dd{margin-bottom:6px}
+ .pn{grid-template-columns:1fr}.pn .next{text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.bar,.side,.pn,.cp,.done,.top,.dl,.dlrow{display:none!important}.shell{display:block}pre{white-space:pre-wrap}}
+
+.sx{max-width:940px;margin:0 auto;padding:28px max(4vw,16px) 60px}.sxhead{border-bottom:3px solid var(--ink);padding-bottom:14px;margin-bottom:10px}
+.sxhead small{display:block;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;font-size:13px}.sxhead h1{margin:4px 0 0;font-size:30px;line-height:1.2}
+.cdl{display:none}@media print{body{background:#fff}.brk{break-before:page}.concept{break-inside:auto}pre{white-space:pre-wrap}details{display:block}details>*{display:block}}</style>
+</head><body><main class="sx"><header class="sxhead"><small>Java Full Stack · CareClinic · student notes</small><h1>Setup &amp; installation</h1></header><section class="sxpart"><div class="page"><header class="dayhead">
+ <p class="kick">Before Day 1</p>
+ <h1>Setup &amp; installation</h1>
+ <p class="goal">Everything in this course is free. Install these on every lab system <b>before Day 1</b>; Spring Boot (Day 7) also needs internet once to download libraries.</p>
+ <p class="note"><b>Ports used in this course:</b> Tomcat (JSP app, Days 4–6) on <b>8080</b>; Spring Boot API (Day 7) on <b>8081</b>; MySQL on <b>3306</b>. The JDBC driver goes into <code>WEB-INF/lib</code> for web projects and into the Build Path for plain Java projects.</p>
+</header>
+
+<p>Everything here is <strong>free</strong>. Steps are for Windows (most college labs). Do the full setup on your own laptop first, then use this as a checklist for the lab systems.</p>
+<h2>What to install (and why)</h2>
+<div class="table-wrap"><div class="tw"><table>
+<thead>
+<tr>
+<th>Software</th>
+<th>Version</th>
+<th>Why</th>
+<th>Used from</th>
+</tr>
+</thead><tbody>
+<tr>
+<td>JDK (Eclipse Temurin)</td>
+<td>17 or 21 (LTS)</td>
+<td>Compile and run Java</td>
+<td>Day 1</td>
+</tr>
+<tr>
+<td>Eclipse IDE for <strong>Enterprise Java and Web Developers</strong></td>
+<td>Latest</td>
+<td>Write code; has Dynamic Web Project + server tools</td>
+<td>Day 1</td>
+</tr>
+<tr>
+<td>MySQL Community Server + MySQL Workbench</td>
+<td>8.x</td>
+<td>Database + GUI to run SQL</td>
+<td>Day 3</td>
+</tr>
+<tr>
+<td>Apache Tomcat</td>
+<td><strong>10.1</strong> (zip)</td>
+<td>Servlet/JSP container</td>
+<td>Day 4</td>
+</tr>
+<tr>
+<td>MySQL Connector/J</td>
+<td>8.x / 9.x (platform independent zip)</td>
+<td>JDBC driver jar</td>
+<td>Day 6</td>
+</tr>
+<tr>
+<td>JSTL 3.0 jars (2 files)</td>
+<td>API 3.0.x + GlassFish impl 3.0.x</td>
+<td><code>&lt;c:forEach&gt;</code> etc. in JSP</td>
+<td>Day 5– 6</td>
+</tr>
+<tr>
+<td>Postman (or VS Code + Thunder Client)</td>
+<td>Latest</td>
+<td>Test REST APIs</td>
+<td>Day 7</td>
+</tr>
+<tr>
+<td>Chrome</td>
+<td>Latest</td>
+<td>Browser + DevTools (F12)</td>
+<td>All days</td>
+</tr>
+</tbody></table></div>
+<p><strong>Download pages:</strong></p>
+<ul>
+<li>JDK: <code>https://adoptium.net</code> → Temurin 17/21 → Windows x64 <code>.msi</code></li>
+<li>Eclipse: <code>https://www.eclipse.org/downloads/packages/</code> → <em>Eclipse IDE for Enterprise Java and Web Developers</em></li>
+<li>MySQL: <code>https://dev.mysql.com/downloads/installer/</code> → Windows (x86, 32-bit), MSI Installer (the larger "full" file works offline) → "No thanks, just start my download"</li>
+<li>Tomcat: <code>https://tomcat.apache.org</code> → Download → Tomcat 10 → Core → 64-bit Windows zip</li>
+<li>Connector/J: <code>https://dev.mysql.com/downloads/connector/j/</code> → "Platform Independent" → ZIP → use <code>mysql-connector-j-x.x.x.jar</code> inside</li>
+<li>JSTL (Maven Central): search <code>jakarta.servlet.jsp.jstl-api</code> (version 3.0.x) and <code>org.glassfish.web jakarta.servlet.jsp.jstl</code> (version 3.0.x) on <code>https://central.sonatype.com</code> and download the <code>.jar</code> of each</li>
+<li>Postman: <code>https://www.postman.com/downloads/</code></li>
+</ul>
+
+<h2>Part A – JDK installation and first program (command line)</h2>
+<ol>
+<li>Run the Temurin <code>.msi</code>. On the "Custom setup" screen, enable <strong>Set JAVA_HOME variable</strong> and <strong>Add to PATH</strong>. Finish.</li>
+<li>Open a <strong>new</strong> Command Prompt and check:</li>
+</ol>
+<pre><code>java -version
+javac -version</code></pre>
+<p>Both must print 17.x (or 21.x). If <code>javac</code> is "not recognized", fix PATH (below).</p>
+<ol>
+<li><strong>Manual PATH fix (only if needed):</strong> Windows search → "Edit the system environment variables" → Environment Variables → System variables → New: <code>JAVA_HOME</code> = <code>C:\Program Files\Eclipse Adoptium\jdk-17.x.x-hotspot</code> → edit <code>Path</code> → New → <code>%JAVA_HOME%\bin</code> → OK → open a new Command Prompt.</li>
+<li><strong>First program from the command line</strong> (shows students what the IDE does for them):</li>
+</ol>
+<pre><code>mkdir C:\javademo
+cd C:\javademo
+notepad Hello.java</code></pre>
+<p>Type and save:</p>
+<pre><code>public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello, Glenwood!");
+    }
+}</code></pre>
+<pre><code>javac Hello.java     ← compile: creates Hello.class (bytecode)
+dir                  ← see Hello.java and Hello.class
+java Hello           ← run: prints Hello, Glenwood!</code></pre>
+<p>(Java 11+ can also run a single file directly: <code>java Hello.java</code>.)</p>
+<h2>Part B – Eclipse and a Java project</h2>
+<ol>
+<li>Unzip/install Eclipse → start it → choose a workspace folder (e.g. <code>D:\glenwood-workspace</code>).</li>
+<li>Window → Preferences → Java → Installed JREs → make sure the JDK 17 is listed and ticked (Add → Standard VM → select the JDK folder if not).</li>
+<li><strong>New project:</strong> File → New → <strong>Java Project</strong> → name <code>CoreJava</code> → JRE: JavaSE-17 → uncheck "Create module-info.java" → Finish.</li>
+<li>Right-click <code>src</code> → New → <strong>Package</strong> → <code>com.college.basics</code>.</li>
+<li>Right-click the package → New → <strong>Class</strong> → name <code>Hello</code> → tick <code>public static void main</code> → Finish.</li>
+<li>Type the code → <strong>Ctrl + S</strong> to save → <strong>Ctrl + F11</strong> (or right-click → Run As → Java Application). Output appears in the <strong>Console</strong>.</li>
+</ol>
+<p><strong>Useful Eclipse shortcuts:</strong></p>
+<div class="table-wrap"><div class="tw"><table>
+<thead>
+<tr>
+<th>Shortcut</th>
+<th>Action Add/organise imports</th>
+</tr>
+</thead><tbody>
+<tr>
+<td><code>Ctrl + Space</code></td>
+<td>Auto-complete (type <code>sysout</code> + Ctrl+Space → <code>System.out.println()</code>; <code>main</code> + Ctrl+Space → main method)</td>
+</tr>
+<tr>
+<td><code>Ctrl + Shift + O</code></td>
+<td>Add/organise imports</td>
+</tr>
+<tr>
+<td><code>Ctrl + Shift + F</code></td>
+<td>Format code</td>
+</tr>
+<tr>
+<td><code>Ctrl + 1</code></td>
+<td>Quick fix for the red error under the cursor</td>
+</tr>
+<tr>
+<td><code>Alt + Shift + S</code> → R</td>
+<td>Generate getters and setters</td>
+</tr>
+<tr>
+<td><code>Alt + Shift + S</code> → O</td>
+<td>Generate constructor using fields</td>
+</tr>
+<tr>
+<td><code>Ctrl + /</code></td>
+<td>Comment/uncomment line</td>
+</tr>
+<tr>
+<td><code>Ctrl + D</code></td>
+<td>Delete line</td>
+</tr>
+<tr>
+<td><code>F11</code> / <code>Ctrl + F11</code></td>
+<td>Debug / Run</td>
+</tr>
+</tbody></table></div>
+<h2>Part C – Tomcat in Eclipse and the first web project (Servlets/JSP)</h2>
+<ol>
+<li>Unzip Tomcat 10.1 to a short path, e.g. <code>C:\tomcat10</code> (no spaces).</li>
+<li>Eclipse: Window → Preferences → Server → <strong>Runtime Environments</strong> → Add → <strong>Apache Tomcat v10.1</strong> → Next → Browse to <code>C:\tomcat10</code> → JRE: the JDK 17 → Finish.</li>
+<li>Open the <strong>Servers</strong> view (Window → Show View → Servers) → click the link "No servers are available..." → Tomcat v10.1 → Finish.</li>
+<li>File → New → <strong>Dynamic Web Project</strong> (if not in the menu: File → New → Other → Web → Dynamic Web Project).
+<ul>
+<li>Project name: <code>StudentApp</code></li>
+<li>Target runtime: <strong>Apache Tomcat v10.1</strong></li>
+<li>Dynamic web module version: 6.0 (default for Tomcat 10.1)</li>
+<li>Next → Next → tick <strong>Generate web.xml deployment descriptor</strong> → Finish.</li>
+</ul></li>
+<li>Project layout:</li>
+</ol>
+<pre><code>StudentApp
+├── src/main/java              ← servlets, DAO, model classes
+└── src/main/webapp            ← .html, .jsp, css, js
+    └── WEB-INF
+        ├── web.xml
+        └── lib                ← put mysql-connector-j and JSTL jars here</code></pre>
+<ol>
+<li><strong>First servlet:</strong> right-click <code>src/main/java</code> → New → <strong>Servlet</strong> → package <code>com.college.servlet</code>, class <code>HelloServlet</code> → Next → URL mapping <code>/hello</code> → Next → tick doGet → Finish. Replace the body of <code>doGet</code> with:</li>
+</ol>
+<pre><code>response.setContentType("text/html");
+response.getWriter().println("&lt;h1&gt;Hello from Servlet!&lt;/h1&gt;");</code></pre>
+<ol>
+<li><strong>Run:</strong> right-click the project → Run As → <strong>Run on Server</strong> → Tomcat v10.1 → Finish. Open <code>http://localhost:8080/StudentApp/hello</code>.</li>
+<li><strong>First JSP:</strong> right-click <code>src/main/webapp</code> → New → JSP File → <code>index.jsp</code> → add <code>&lt;h1&gt;Today: &lt;%= new java.util.Date() %&gt;&lt;/h1&gt;</code> → open <code>http://localhost:8080/StudentApp/index.jsp</code>.</li>
+<li>Imports must be <code>jakarta.servlet...</code> (Eclipse generates them correctly for Tomcat 10.1).</li>
+</ol>
+<p><strong>URL pattern:</strong> <code>http://localhost:8080/&lt;ProjectName&gt;/&lt;servlet-mapping or file&gt;</code></p>
+<h2>Part D – MySQL Server and Workbench</h2>
+<ol>
+<li>Run the MySQL Installer → choose <strong>Custom</strong> (or Developer Default) → select <strong>MySQL Server 8.x</strong> and <strong>MySQL Workbench</strong> → Execute → Next.</li>
+<li>Type and networking: <strong>Development Computer</strong>, port <strong>3306</strong> (default).</li>
+<li>Authentication: <strong>Use Strong Password Encryption</strong> (recommended).</li>
+<li>Root password: use one easy password for the whole lab, e.g. <code>root</code> (only for training machines). <strong>Write it down.</strong></li>
+<li>Windows Service: tick <strong>Start the MySQL Server at System Startup</strong> → Execute → Finish.</li>
+<li>Open <strong>MySQL Workbench</strong> → click the "Local instance MySQL80" connection → enter the root password.</li>
+<li>In the query tab, type and run with the <strong>⚡ lightning</strong> button (or <strong>Ctrl + Enter</strong> for the current line):</li>
+</ol>
+<pre><code>SELECT VERSION();
+CREATE DATABASE college;
+SHOW DATABASES;</code></pre>
+<ol>
+<li>Run the practice database script from <strong>Day 3</strong>.</li>
+</ol>
+<p><strong>Command line option:</strong> Start → "MySQL 8.0 Command Line Client" → enter password → <code>mysql&gt;</code> prompt.</p>
+<p><strong>Safe update mode:</strong> Workbench blocks UPDATE/DELETE without a key in WHERE (Error 1175). Either use the primary key in WHERE, or Edit → Preferences → SQL Editor → untick "Safe Updates" → reconnect.</p>
+<h2>Part E – JDBC driver and JSTL jars</h2>
+<p><strong>For a plain Java project (Day 6 programs):</strong></p>
+<ol>
+<li>Right-click project → Build Path → <strong>Configure Build Path</strong> → Libraries → Classpath → <strong>Add External JARs</strong> → choose <code>mysql-connector-j-x.x.x.jar</code> → Apply and Close.</li>
+<li>Test: run <code>JdbcFirst</code> from Day 6. "Connected to: MySQL 8..." means success.</li>
+</ol>
+<p><strong>For the web project (<code>StudentApp</code>):</strong></p>
+<ol>
+<li>Copy these 3 jars into <code>src/main/webapp/WEB-INF/lib</code> (drag into Eclipse):
+<ul>
+<li><code>mysql-connector-j-x.x.x.jar</code></li>
+<li><code>jakarta.servlet.jsp.jstl-api-3.0.x.jar</code></li>
+<li><code>jakarta.servlet.jsp.jstl-3.0.x.jar</code></li>
+</ul></li>
+<li>Eclipse automatically adds them under "Web App Libraries". Restart the server.</li>
+<li>In JSPs: <code>&lt;%@ taglib prefix="c" uri="jakarta.tags.core" %&gt;</code></li>
+</ol>
+<h2>Part F – Postman (Day 7)</h2>
+<ol>
+<li>Install Postman → you can skip sign-in ("Skip and go to the app" / lightweight API client) or create a free account.</li>
+<li>New → HTTP Request → choose method (GET/POST/PUT/DELETE) → URL <code>http://localhost:8080/api/students</code>.</li>
+<li>For POST/PUT: <strong>Body</strong> → <strong>raw</strong> → <strong>JSON</strong> → paste JSON → <strong>Send</strong>.</li>
+<li>Check the <strong>status code</strong> (201, 200, 404, 400) and the response body.</li>
+</ol>
+<p><strong>Alternative:</strong> VS Code (free) + "Thunder Client" extension, or <code>curl</code> in Command Prompt:</p>
+<pre><code>curl http://localhost:8080/api/students
+curl -X POST http://localhost:8080/api/students -H "Content-Type: application/json" -d "
+{\"name\":\"Ravi\",\"email\":\"ravi@mail.com\",\"age\":21,\"marks\":78}"</code></pre>
+<h2>Part G – Spring Boot project</h2>
+<p>Follow <strong>Day 7, Concept 7.1</strong> (start.spring.io → import as Existing Maven Project → edit application.properties → Run As Java Application).</p>
+<p><strong>If the lab has no/slow internet:</strong></p>
+<ol>
+<li>At home, generate and import the project, run it once (Maven downloads everything into <code>C:\Users\&lt;you&gt;\.m2\repository</code>).</li>
+<li>Copy the project folder <strong>and</strong> the <code>.m2</code> folder to a pendrive.</li>
+<li>On each lab system, copy <code>.m2</code> to <code>C:\Users\&lt;student&gt;\.m2</code> and import the project. In Eclipse you can tick Window → Preferences → Maven → <strong>Offline</strong>.</li>
+</ol>
+<h2>Troubleshooting table (print this for yourself)</h2>
+<div class="table-wrap"><div class="tw"><table>
+<thead>
+<tr>
+<th>Problem Problem</th>
+<th>Likely cause Likely cause</th>
+<th>Fix Fix</th>
+</tr>
+</thead><tbody>
+<tr>
+<td><code>'javac' is not recognized</code></td>
+<td>PATH not set</td>
+<td>Part A step 3; open a new Command Prompt</td>
+</tr>
+<tr>
+<td><code>Error: Could not find or load main class Hello</code></td>
+<td>Wrong folder, or package mismatch</td>
+<td>Run from the folder with <code>Hello.class</code>; in Eclipse use Run As</td>
+</tr>
+<tr>
+<td><code>class X is public, should be declared in a file named X.java</code></td>
+<td>File name ≠ class name</td>
+<td>Rename the file or class</td>
+</tr>
+<tr>
+<td>Red errors on <code>jakarta.servlet</code> imports</td>
+<td>Project has no Tomcat runtime</td>
+<td>Project → Properties → Targeted Runtimes → tick Tomcat 10.1</td>
+</tr>
+<tr>
+<td><code>Port 8080 required by Tomcat is already in use</code></td>
+<td>Another Tomcat/app running</td>
+<td>Stop other servers; or double-click Tomcat in Servers view → change HTTP port to 8081</td>
+</tr>
+<tr>
+<td>404 on a servlet</td>
+<td>Wrong URL or mapping</td>
+<td>Check <code>/ProjectName/mapping</code>; check <code>@WebServlet</code> value; restart server</td>
+</tr>
+<tr>
+<td>405 Method Not Allowed</td>
+<td>Form method ≠ doGet/doPost</td>
+<td>Add the matching method</td>
+</tr>
+<tr>
+<td>500 with stack trace</td>
+<td>Exception in your code</td>
+<td>Read the first <code>Caused by:</code> line in the Console</td>
+</tr>
+<tr>
+<td>Changes not visible</td>
+<td>Old deploy cached</td>
+<td>Servers view → right-click Tomcat → Clean → restart</td>
+</tr>
+<tr>
+<td><code>ClassNotFoundException:com.mysql.cj.jdbc.Driver</code></td>
+<td>Driver jar missing</td>
+<td>Part E (build path or WEB-INF/lib)</td>
+</tr>
+<tr>
+<td><code>Access denied for user 'root'@'localhost'</code></td>
+<td>Wrong DB password</td>
+<td>Use the password set in Part D</td>
+</tr>
+<tr>
+<td><code>Unknown database 'college'</code></td>
+<td>Database not created</td>
+<td><code>CREATE DATABASE college;</code></td>
+</tr>
+<tr>
+<td><code>Communications link failure</code></td>
+<td>MySQL service not running</td>
+<td>Windows Services → MySQL80 → Start</td>
+</tr>
+<tr>
+<td><code>Public Key Retrieval is not allowed</code></td>
+<td>MySQL 8 auth over JDBC</td>
+<td>Add <code>?allowPublicKeyRetrieval=true&amp;useSSL=false</code> to the JDBC URL</td>
+</tr>
+<tr>
+<td>JSTL tags show as plain text / <code>cannot find the tag library</code></td>
+<td>JSTL jars missing or wrong URI</td>
+<td>Part E; URI <code>jakarta.tags.core</code></td>
+</tr>
+<tr>
+<td>Spring Boot: <code>Failed to configure a DataSource</code></td>
+<td>Missing datasource properties</td>
+<td>Fill <code>spring.datasource.*</code> in application.properties</td>
+</tr>
+<tr>
+<td>Spring Boot: 404 for every URL</td>
+<td>Controller outside the main package</td>
+<td>Move packages under the main class's package</td>
+</tr>
+<tr>
+<td>Spring Boot: JSON response is <code>{}</code></td>
+<td>Entity has no getters</td>
+<td>Generate getters/setters</td>
+</tr>
+<tr>
+<td>Error 1175 safe update mode</td>
+<td>Workbench protection</td>
+<td>Use key in WHERE, or disable Safe Updates</td>
+</tr>
+</tbody></table></div>
+
+</div></div></div></div></section></main></body></html>
